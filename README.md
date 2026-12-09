@@ -31,6 +31,10 @@
 
 ![首页](assets/screenshots/home.png)
 
+一次真实问答（3 倍速）：输入问题 → 路由 / 检索 / 精排 / 生成流水线依次点亮 → 答案逐段流式输出，右侧同步出引用。
+
+![演示](assets/screenshots/demo.gif)
+
 一次完整的 CVE 参数查询：正文逐句带上标编号，右侧列出 NVD / EPSS / KEV 三类来源，顶部有时间轴和工具调用记录。
 
 ![问答](assets/screenshots/answer.png)
@@ -47,7 +51,7 @@ flowchart LR
     API --> CIT["引用校验 / 编号注册表"]
 ```
 
-检索层被拆成独立的 MCP 服务（`secpilot-rag-core`，独立仓库），主项目只做 MCP 客户端，两边可以分开部署和迭代。
+检索层被拆成独立的 MCP 服务（[secpilot-rag-core](https://github.com/RynOrca/SecPilot-RAG-Core)，独立仓库），主项目只做 MCP 客户端，两边可以分开部署和迭代。
 
 ## 核心特性
 
