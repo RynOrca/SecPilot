@@ -1,0 +1,64 @@
+# ============================================================ Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# ============================================================ 凭据（绝不入库）
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.*
+credentials.*
+
+# ============================================================ 运行时产物
+data/
+datas/
+logs/
+*.log
+*.db
+*.sqlite3
+*.pdf
+
+# ============================================================ 前端
+node_modules/
+dist/
+out/
+release/
+
+# ============================================================ 内部资料（不公开）
+docs/
+CHANGELOG.md
+secpilot/mcp_server/
+secpilot/tests/test_mcp_contract.py
+secpilot/graph_rag*.png
+frontend/designs/
+
+# 评测目录只保留可复现所需的脚本与题集
+eval/*
+!eval/run_eval.py
+!eval/run_eval_full.ps1
+!eval/summarize_run.py
+!eval/fact_aliases.py
+!eval/corpus_utils.py
+!eval/validate_golden.py
+!eval/golden_set.jsonl
+!eval/README.md
+
+# ============================================================ 启动脚本通过 Release 分发
+*.ps1
+*.bat
+*.vbs
+!eval/run_eval_full.ps1
+
+# ============================================================ 杂项
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

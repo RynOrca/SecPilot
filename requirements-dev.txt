@@ -1,0 +1,12 @@
+# SecPilot 开发/测试依赖（在 requirements.txt 之上安装）
+#   pip install -r requirements.txt -r requirements-dev.txt
+
+# ---- 测试 ----
+pytest==9.2.0
+pytest-asyncio==1.5.0
+
+# ---- 代码检查 ----
+ruff>=0.6
+
+# ---- 评测辅助（可选） ----
+# 评测脚本 eval/run_eval.py 仅依赖运行时的 httpx，无需额外包

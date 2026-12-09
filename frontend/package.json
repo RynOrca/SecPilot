@@ -1,0 +1,14 @@
+{
+  "name": "secpilot-desktop",
+  "version": "0.1.0",
+  "description": "SecPilot 安全通告检索与应急响应 Agent 桌面端",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "start:no-services": "electron . --no-services"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0"
+  }
+}

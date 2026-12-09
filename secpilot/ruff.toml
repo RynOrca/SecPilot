@@ -1,0 +1,11 @@
+# 本项目此前没有 lint 配置；这里固定一套可复现的基线，
+# 只启用 Ruff 默认规则集（pycodestyle E4/E7/E9 + Pyflakes F）。
+target-version = "py311"
+line-length = 120
+
+[lint]
+select = ["E4", "E7", "E9", "F"]
+
+[lint.per-file-ignores]
+# legacy：迁移验收后整个目录删除，不在这里做无意义的重排
+"mcp_server/*" = ["F401"]
