@@ -85,7 +85,7 @@ $env:PYTHONPATH = "$PWD\secpilot"
 cd frontend; npm install; npm start
 ```
 
-Windows 一键启动脚本（`start_services.ps1` / `启动 SecPilot.bat` / `启动 SecPilot（无窗口）.vbs`）在 [Releases](https://github.com/RynOrca/SecPilot/releases) 里下载，放进项目根目录即可用。
+Windows 一键启动脚本（`SecPilot.bat` / `SecPilot.vbs` / `start_services.ps1` / `stop_secpilot.ps1`）在 [Releases](https://github.com/RynOrca/SecPilot/releases) 里下载，放进项目根目录即可用。
 
 健康检查：`GET http://127.0.0.1:8000/health`、检索侧 `POST http://127.0.0.1:8765/mcp`。
 
