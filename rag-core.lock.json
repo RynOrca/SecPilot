@@ -1,0 +1,5 @@
+{
+  "repository": "https://github.com/RynOrca/SecPilot-RAG-Core.git",
+  "commit": "0df662d86bfa02f5b258342142cdff3eef19712e",
+  "reason": "Pinned compatibility baseline for SecPilot main repository smoke and tests."
+}

@@ -1,0 +1,10 @@
+{
+  "name": "SecPilot smoke NVD corpus",
+  "version": 1,
+  "file": "nvd.jsonl",
+  "rows": 200,
+  "source": "NVD CVE API 2.0 via SecPilot sync_nvd.py",
+  "selection": "CVE-2021-44228 and CVE-2024-3094 plus the first unique records to reach 200 rows",
+  "license": "NVD data is U.S. public domain; vendor descriptions may retain their original terms.",
+  "purpose": "Offline smoke and minimal local demo only; not the 100-question evaluation corpus."
+}

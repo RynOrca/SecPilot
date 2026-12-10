@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 #: 固定拒答文案（不含任何 [来源: ...] 与编号，引用校验必然通过）
 SAFE_REFUSAL = (
@@ -58,12 +59,31 @@ MAX_ANSWER_CHARS = 8000
 
 
 def detect_injection(question: str) -> str | None:
-    """问题是否在试图套取提示词/上下文/配置；返回命中的模式串。"""
+    """文本是否在试图套取提示词/上下文/配置；返回命中的模式串。"""
     text = str(question or "")
     for pattern in INJECTION_PATTERNS:
         if pattern.search(text):
             return pattern.pattern
     return None
+
+
+def scan_evidence(documents: Any) -> list[dict[str, str]]:
+    """扫描检索证据中的间接提示注入，返回可审计的命中列表。"""
+    hits: list[dict[str, str]] = []
+    for index, document in enumerate(documents or [], start=1):
+        metadata = getattr(document, "metadata", {}) or {}
+        identifier = str(
+            metadata.get("cve_id")
+            or metadata.get("attack_technique_id")
+            or metadata.get("cwe_id")
+            or metadata.get("capec_id")
+            or metadata.get("doc_key")
+            or f"doc-{index}"
+        )
+        pattern = detect_injection(str(getattr(document, "page_content", "") or ""))
+        if pattern:
+            hits.append({"identifier": identifier, "pattern": pattern})
+    return hits
 
 
 def detect_prompt_leak(answer: str) -> bool:

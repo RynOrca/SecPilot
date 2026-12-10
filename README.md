@@ -12,6 +12,8 @@
 
 ## 效果
 
+> 以下为 2026-12-09 的历史评测结果，早于本轮判分器与引用校验加固。新口径需要重新跑生成层评测，当前不把旧数字当作新版本指标。
+
 100 题生成层评测（`eval/golden_set.jsonl`，2026-12-09，warm 缓存 + 4 并发）：
 
 | 指标 | 结果 |
@@ -93,6 +95,33 @@ Windows 一键启动脚本（`SecPilot.bat` / `SecPilot.vbs` / `start_services.p
 
 健康检查：`GET http://127.0.0.1:8000/health`、检索侧 `POST http://127.0.0.1:8765/mcp`。
 
+## 独立复现与 smoke
+
+`rag-core.lock.json` 固定了兼容的检索服务提交。最小本地演示不需要下载完整语料：
+
+```powershell
+# 1) 固定版本的检索服务
+$lock = Get-Content rag-core.lock.json | ConvertFrom-Json
+git clone $lock.repository secpilot-rag-core
+git -C secpilot-rag-core checkout $lock.commit
+# 按 secpilot-rag-core/README.md 安装其依赖
+
+# 2) 入库 200 条可分发小语料（先启动 Milvus）
+.\.venv\Scripts\python.exe secpilot-rag-core\scripts\ingest_security_jsonl.py `
+  --input data\smoke_corpus\nvd.jsonl
+
+# 3) 启动检索服务（另一个终端）
+.\.venv\Scripts\python.exe secpilot-rag-core\scripts\serve_security_http.py `
+  --host 127.0.0.1 --port 8765
+
+# 4) 离线 smoke：语料 schema + 图编译 + 引用校验
+.\.venv\Scripts\python.exe scripts\smoke.py
+# 服务启动后，再检查 8000/8765 端口
+.\.venv\Scripts\python.exe scripts\smoke.py --live
+```
+
+小语料只用于 smoke 和最小演示；100 题评测仍需完整导出语料，并遵守生成层评测前的额度确认流程。
+
 ## 目录结构
 
 ```
@@ -106,6 +135,9 @@ secpilot/
 └── .env.example
 frontend/           # Electron 桌面端（main / preload / renderer）
 eval/               # 评测脚本与 100 题黄金集
+scripts/smoke.py    # 离线 smoke 与可选服务端口检查
+data/smoke_corpus/  # 200 条可分发 NVD 小语料
+.github/workflows/  # 离线测试 CI
 assets/screenshots/ # README 截图
 ```
 
@@ -135,7 +167,7 @@ $env:PYTHONIOENCODING = 'utf-8'
 
 ## 已知限制
 
-- 检索能力依赖配套的 `secpilot-rag-core` MCP 服务，单仓库跑不出完整链路。
+- 完整链路仍依赖配套的 `secpilot-rag-core` MCP 服务；仓库已提供固定 commit、200 条小语料和 smoke 脚本，可独立完成最小复现。
 - 目前是单机部署，没有鉴权与多租户；`LLM_API_KEY` 等敏感项只放在 `.env`，不入库。
 - 语料以英文安全公告为主、中文问句为主，跨语言召回靠嵌入模型，长尾 CPE 名称仍有漏召。
 - 100 题集中存在同族近似行（多处 CVE 共用同一段描述），这类题目的期望行本身不唯一，指标会低估真实体验。

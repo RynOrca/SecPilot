@@ -18,7 +18,7 @@ import re
 from pathlib import Path
 from typing import Any, Iterable
 
-DEFAULT_EXPORT_DIR = r"D:\data\secpilot\export"
+DEFAULT_EXPORT_DIR = str(Path(__file__).resolve().parents[1] / "data" / "export")
 
 #: 参与语义检索的语料文件（可作为 expected_sources）
 RETRIEVABLE_FILES: tuple[str, ...] = (
@@ -267,6 +267,21 @@ def norm_loose(text: Any) -> str:
 _DECIMAL_RE = re.compile(r"\d+\.\d+")
 
 
+def _is_negated(text: str, start: int) -> bool:
+    """命中点前 8 字符是否是否定语境。"""
+    prefix = text[max(0, start - 8) : start]
+    return bool(re.search(r"(?:不是|并非|未达|不等于|并非为|不是为)\s*$", prefix))
+
+
+def _contains_unnegated(text: str, expected: str) -> bool:
+    start = text.find(expected)
+    while start >= 0:
+        if not _is_negated(text, start):
+            return True
+        start = text.find(expected, start + max(1, len(expected)))
+    return False
+
+
 def _decimal_round_match(answer: Any, expected: Any) -> bool:
     if not re.fullmatch(r"\d+\.\d+", str(expected or "").strip()):
         return False
@@ -279,9 +294,13 @@ def _decimal_round_match(answer: Any, expected: Any) -> bool:
     # _DECIMAL_RE 强制要求小数点而判失。仅当 golden 小数部分全为 0 时，
     # 才额外接受整数写法，且要求该整数不是更长数字的一部分。
     if exp == int(exp):
-        if re.search(rf"(?<![\d.]){int(exp)}(?![\d.])", text):
-            return True
-    for token in _DECIMAL_RE.findall(text):
+        for match in re.finditer(rf"(?<![\d.]){int(exp)}(?![\d.])", text):
+            if not _is_negated(text, match.start()):
+                return True
+    for match in _DECIMAL_RE.finditer(text):
+        token = match.group(0)
+        if _is_negated(text, match.start()):
+            continue
         try:
             decimals = len(token.split(".")[1])
             # 精度下限：答案至少写到 4 位小数才允许舍入比对。旧实现没有下限，
@@ -327,14 +346,18 @@ def fact_match(answer: Any, value: Any, loose: bool = False, aliases: Any = None
         candidates.extend(str(item).strip() for item in aliases if str(item).strip())
     if not candidates:
         return False
+    answer_strict = norm_strict(answer)
+    answer_loose = norm_loose(answer)
     for expected in candidates:
-        if norm_strict(expected) in norm_strict(answer):
+        if _contains_unnegated(answer_strict, norm_strict(expected)):
             return True
         # P1-1: a pure separator difference is not a different fact —
         # "CWE-77, CWE-1336" and "CWE-77、CWE-1336" must score the same even
         # under the strict caliber (measured: 6 of the 56 missed points were
         # only 顿号/逗号, all of them multi-value lists).
-        if _LIST_SEP.search(expected) and norm_loose(expected) in norm_loose(answer):
+        if _LIST_SEP.search(expected) and _contains_unnegated(
+            answer_loose, norm_loose(expected)
+        ):
             return True
         # 纯小数判分点接受按答案精度的四舍五入（EPSS 0.00139 vs 0.0014）。
         if _decimal_round_match(answer, expected):
@@ -342,13 +365,16 @@ def fact_match(answer: Any, value: Any, loose: bool = False, aliases: Any = None
     if not loose:
         return False
     for expected in candidates:
-        if norm_loose(expected) in norm_loose(answer):
+        if _contains_unnegated(answer_loose, norm_loose(expected)):
             return True
         if _has_cjk(expected) and len(expected) >= 4:
             expected_bigrams = _bigrams(expected)
             if expected_bigrams:
                 overlap = len(expected_bigrams & _bigrams(str(answer or ""))) / len(expected_bigrams)
-                if overlap >= 0.6:
+                if overlap >= 0.6 and not re.search(
+                    r"(?:不是|并非|未达|不等于)\s*[^。；\n]{0,24}$",
+                    str(answer or ""),
+                ):
                     return True
     return False
 

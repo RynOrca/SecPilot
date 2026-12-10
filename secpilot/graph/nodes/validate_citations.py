@@ -1,12 +1,14 @@
 """引用校验节点（P0-3 + P0-4）。
 
-两件事：
-1. 角标校验：答案里的 ``[来源: X]`` 必须是本次检索结果里出现过的标识；
-2. 编号回查：答案里的 CVE/CWE/CAPEC/T 编号必须在语料 ID 索引中真实存在。
+校验四类问题：
+1. 角标必须是本次上下文出现过的来源标识，允许 ``ID（说明）``，不允许前缀碰撞；
+2. CVE/CWE/CAPEC/T 编号必须在语料 ID 索引中真实存在；
+3. 答案中的结构化字段值必须与上下文一致（CVSS / EPSS / 发布日期 / 影响版本）；
+4. 统计事实句的引用覆盖率（只观测，不阻断）。
 
-任一项不通过 → ``citation_valid=False`` 并生成纠错反馈，由条件边决定重试或降级。
-ID 索引来自语料导出（``SECPILOT_EXPORT_DIR``）；索引不可用时跳过编号校验，
-只做角标校验（state 里记录 ``id_validation=unavailable``）。
+编号校验有四种显式状态：``checked`` / ``skipped`` / ``unavailable`` /
+``skipped_web``。只有 ``checked`` 才能把 ``citation_valid`` 记为 True；未执行
+编号校验时由 ``citation_gate`` 放行，但结果与评测仍保留真实状态。
 """
 
 from __future__ import annotations
@@ -21,18 +23,32 @@ from graph.state import GraphState
 from utils.log_utils import log
 
 MARKER_RE = re.compile(r"\[来源[:：]\s*([^\]\n]+)\]")
+_SENTENCE_RE = re.compile(r"(?<=[。！？!?；;\n])")
+_VERSION_RE = re.compile(r"(?<![\w.])v?(\d+(?:\.\d+){1,3})(?![\w.])", re.IGNORECASE)
+_FIELD_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
+    "cvss_score": (
+        re.compile(r"CVSS(?:[^0-9\n。；]{0,16})?(\d+(?:\.\d+)?)", re.IGNORECASE),
+    ),
+    "epss_score": (
+        re.compile(r"EPSS(?:[^0-9\n。；]{0,16})?(\d+(?:\.\d+)?)", re.IGNORECASE),
+    ),
+    "published_date": (
+        re.compile(r"(?:发布日期|发布时间|published)\s*(?:为|是|[:：=])?\s*(\d{4}-\d{2}-\d{2})", re.IGNORECASE),
+    ),
+    "affected_versions": (
+        re.compile(r"(?:影响版本|受影响版本|版本范围|影响范围)[^。；\n]{0,80}"),
+    ),
+}
+_FACT_HINT_RE = re.compile(
+    r"CVE-|CWE-|CAPEC-|T\d{4}|CVSS|EPSS|发布日期|发布时间|影响版本|受影响版本|\d",
+    re.IGNORECASE,
+)
 
 
 def _allowed_identifiers(
     sources: list[dict[str, Any]], documents: Any = None
 ) -> set[str]:
-    """校验白名单 = 上下文里真实出现过的全部来源标识。
-
-    ``sources`` 只是给 SSE 展示用的截断列表（``max_citations``），而生成节点的
-    ``format_context`` 会把**全部**文档带 ``[来源: ...]`` 标签渲染进 prompt。若只用
-    ``sources`` 做白名单，LLM 引用第 ``max_citations+1`` 篇文档时会被误判为编造，
-    agentic 路径（十几篇文档）会必然走到降级。所以白名单必须与 prompt 呈现一致。
-    """
+    """校验白名单 = 上下文里真实出现过的全部来源标识。"""
     allowed: set[str] = set()
     for source in sources:
         identifier = str(source.get("identifier") or "").strip()
@@ -51,11 +67,113 @@ def _marker_is_valid(marker: str, allowed: set[str]) -> bool:
         return False
     if text in allowed:
         return True
-    # 允许「CVE-2024-3094（NVD）」这类在标识后补充说明的写法
-    return any(identifier and identifier in text for identifier in allowed)
+    # 只允许「ID」或「ID（说明）」，不能用子串匹配：否则
+    # CVE-2024-30940 会靠 CVE-2024-3094 通过。
+    for identifier in sorted(allowed, key=len, reverse=True):
+        if re.fullmatch(
+            rf"{re.escape(identifier)}\s*(?:[（(][^）)\n]*[）)])?", text
+        ):
+            return True
+    return False
 
 
-def _build_feedback(invalid_markers: list[str], hallucinated_ids: list[str]) -> str:
+def _base_identifier(identifier: str) -> str:
+    return identifier.rsplit(":", 1)[-1]
+
+
+def _versions(value: Any) -> set[str]:
+    text = str(value or "")
+    return {match.group(1) for match in _VERSION_RE.finditer(text)}
+
+
+def _context_field_values(
+    sources: list[dict[str, Any]], documents: Any
+) -> dict[str, dict[str, set[str]]]:
+    """建立 ``实体 -> 字段 -> 上下文值集合``，仅使用可信上下文字段。"""
+    values: dict[str, dict[str, set[str]]] = {}
+
+    def add(identifier: str, field: str, value: Any) -> None:
+        if value is None or value == "":
+            return
+        values.setdefault(identifier, {}).setdefault(field, set()).add(str(value).strip())
+
+    for source in sources:
+        identifier = str(source.get("identifier") or "").strip()
+        if not identifier:
+            continue
+        add(identifier, "cvss_score", source.get("cvss_score"))
+        add(identifier, "epss_score", source.get("epss_score"))
+        add(identifier, "published_date", source.get("published_date"))
+        for version in _versions(source.get("affected_versions") or source.get("snippet")):
+            add(identifier, "affected_versions", version)
+
+    for document in as_document_list(documents):
+        metadata = document.metadata or {}
+        identifier = document_identifier(metadata).strip()
+        if not identifier:
+            continue
+        add(identifier, "cvss_score", metadata.get("cvss_score"))
+        add(identifier, "epss_score", metadata.get("epss_score"))
+        add(identifier, "published_date", metadata.get("published_date"))
+        affected = metadata.get("affected_versions") or metadata.get("affected_products") or []
+        if isinstance(affected, str):
+            affected = [affected]
+        for item in affected:
+            for version in _versions(item):
+                add(identifier, "affected_versions", version)
+    return values
+
+
+def _field_conflicts(
+    answer: str, context_values: dict[str, dict[str, set[str]]]
+) -> list[dict[str, Any]]:
+    """检查同一句中的实体 + 字段 + 数值是否与上下文冲突。"""
+    conflicts: list[dict[str, Any]] = []
+    for sentence in _SENTENCE_RE.split(answer):
+        identifiers = {_base_identifier(item) for item in extract_identifiers(sentence)}
+        if not identifiers:
+            continue
+        for identifier in identifiers:
+            fields = context_values.get(identifier)
+            if not fields:
+                continue
+            for field, patterns in _FIELD_PATTERNS.items():
+                expected = fields.get(field) or set()
+                if not expected:
+                    continue
+                claimed: set[str] = set()
+                for pattern in patterns:
+                    for match in pattern.finditer(sentence):
+                        if field == "affected_versions":
+                            claimed.update(_versions(match.group(0)))
+                        else:
+                            claimed.add(match.group(1))
+                for value in sorted(claimed - expected):
+                    conflicts.append(
+                        {
+                            "identifier": identifier,
+                            "field": field,
+                            "claimed": value,
+                            "expected": sorted(expected),
+                        }
+                    )
+    return conflicts
+
+
+def _citation_coverage(answer: str) -> tuple[float, dict[str, int]]:
+    """事实句引用覆盖率；没有事实句时记为 1.0，避免除零。"""
+    sentences = [item.strip() for item in _SENTENCE_RE.split(answer) if item.strip()]
+    facts = [item for item in sentences if _FACT_HINT_RE.search(item)]
+    covered = sum(1 for item in facts if MARKER_RE.search(item))
+    counts = {"fact_sentences": len(facts), "cited_fact_sentences": covered}
+    return (covered / len(facts) if facts else 1.0), counts
+
+
+def _build_feedback(
+    invalid_markers: list[str],
+    hallucinated_ids: list[str],
+    field_conflicts: list[dict[str, Any]],
+) -> str:
     parts: list[str] = []
     if invalid_markers:
         parts.append(
@@ -69,16 +187,17 @@ def _build_feedback(invalid_markers: list[str], hallucinated_ids: list[str]) -> 
             + "、".join(sorted(set(hallucinated_ids)))
             + "。请删除这些编号，或改用上下文中真实存在的编号。"
         )
+    if field_conflicts:
+        details = "；".join(
+            f"{item['identifier']} 的 {item['field']} 写成了 {item['claimed']}，"
+            f"上下文值为 {' / '.join(item['expected'])}"
+            for item in field_conflicts
+        )
+        parts.append("答案字段与上下文冲突：" + details + "。请按上下文更正。")
     return "\n".join(parts)
 
 
 def _scrub_identifiers(answer: str, identifiers: list[str]) -> str:
-    """把编造编号就地替换成占位词（PERF-4）。
-
-    只有「角标全合法、仅编号编造」时才走这条路：这种情况下整篇重生成要再花
-    40~55s，而编造编号本身没有任何保留价值——删掉是严格更好的结果，也顺带让
-    编造编号率归零。角标不合法时仍走重试，因为那是引用错了来源，需要重写。
-    """
     text = answer
     for identifier in sorted(set(identifiers), key=len, reverse=True):
         text = re.sub(
@@ -96,10 +215,13 @@ def validate_citations(state: GraphState) -> dict:
     allowed = _allowed_identifiers(sources, state.get("documents"))
 
     markers = [match.strip() for match in MARKER_RE.findall(answer)]
-    invalid_markers = [marker for marker in markers if not _marker_is_valid(marker, allowed)]
-
+    raw_invalid_markers = [
+        marker for marker in markers if not _marker_is_valid(marker, allowed)
+    ]
     identifiers = extract_identifiers(answer)
+    raw_hallucinated_ids: list[str] = []
     hallucinated: list[str] = []
+
     if state.get("route") == "web_search":
         id_validation = "skipped_web"
     elif not settings.citation_strict:
@@ -108,64 +230,86 @@ def validate_citations(state: GraphState) -> dict:
         registry = get_registry()
         if registry.available:
             id_validation = "checked"
-            hallucinated = [
+            raw_hallucinated_ids = [
                 identifier
                 for identifier in identifiers
-                # 上下文里出现过的标识就是语料来源，索引查不到也不该判成编造
                 if not registry.exists(identifier)
                 and not _marker_is_valid(identifier, allowed)
             ]
+            hallucinated = list(raw_hallucinated_ids)
         else:
             id_validation = "unavailable"
 
-    citation_valid = not invalid_markers and not hallucinated
-    hallucinated_found = list(hallucinated)
-    log.info(
-        "---CITATION CHECK--- valid={} markers={} invalid={} ids={} hallucinated={} id_validation={}",
-        citation_valid,
-        len(markers),
-        len(invalid_markers),
-        len(identifiers),
-        len(hallucinated_found),
-        id_validation,
+    field_conflicts = _field_conflicts(
+        answer, _context_field_values(sources, state.get("documents"))
     )
+    coverage, coverage_counts = _citation_coverage(answer)
+    scrubbed_ids: list[str] = []
 
-    scrubbed = ""
-    if not citation_valid and not invalid_markers and hallucinated_found:
-        # 只清洗「既不在索引里、也不是本次上下文来源」的编号：上下文里合法出现
-        # 的标识哪怕索引缺失也不能删，否则会把合法角标一起改坏。
-        to_scrub = [
-            identifier
-            for identifier in hallucinated_found
-            if not _marker_is_valid(identifier, allowed)
-        ]
-        if to_scrub:
-            scrubbed = _scrub_identifiers(answer, to_scrub)
-            hallucinated = [
-                identifier
-                for identifier in hallucinated_found
-                if _marker_is_valid(identifier, allowed)
-            ]
-            id_validation = "scrubbed"
-        citation_valid = not invalid_markers and not hallucinated
-    feedback = "" if citation_valid else _build_feedback(invalid_markers, hallucinated)
+    if (
+        id_validation == "checked"
+        and not raw_invalid_markers
+        and not field_conflicts
+        and raw_hallucinated_ids
+    ):
+        # 只清洗「既不在索引里、也不是本次上下文来源」的编号。原始编造值
+        # 仍保存在 raw_hallucinated_ids，评测和日志不会丢失审计痕迹。
+        scrubbed_ids = list(raw_hallucinated_ids)
+        hallucinated = []
+        answer = _scrub_identifiers(answer, scrubbed_ids)
+
+    citation_valid = bool(
+        id_validation == "checked"
+        and not raw_invalid_markers
+        and not hallucinated
+        and not field_conflicts
+    )
+    feedback = "" if citation_valid or id_validation != "checked" else _build_feedback(
+        raw_invalid_markers, hallucinated, field_conflicts
+    )
+    log.info(
+        "---CITATION CHECK--- valid={} id_validation={} markers={} invalid={} ids={} "
+        "hallucinated={} raw_hallucinated={} raw_invalid_markers={} field_conflicts={} coverage={:.3f}",
+        citation_valid,
+        id_validation,
+        len(markers),
+        len(raw_invalid_markers),
+        len(identifiers),
+        len(hallucinated),
+        raw_hallucinated_ids,
+        raw_invalid_markers,
+        len(field_conflicts),
+        coverage,
+    )
 
     result = {
         "citation_valid": citation_valid,
+        "citation_checked": id_validation == "checked",
         "hallucinated_ids": hallucinated,
+        "raw_hallucinated_ids": raw_hallucinated_ids,
+        "raw_invalid_markers": raw_invalid_markers,
+        "field_conflict": field_conflicts,
+        "citation_coverage": coverage,
+        "citation_coverage_counts": coverage_counts,
         "retry_feedback": feedback,
         "id_validation": id_validation,
         "sources": sources,
     }
-    if scrubbed:
-        result["generation"] = scrubbed
-        log.warning("编造编号已就地清洗，跳过整篇重生成（省一次 40s+ 调用）")
+    if scrubbed_ids:
+        result["generation"] = answer
+        log.warning("编造编号已就地清洗，跳过整篇重生成（原始值已留痕）")
     return result
 
 
 def citation_gate(state: GraphState) -> str:
-    """valid -> 结束；还有重试预算 -> 重试；否则降级。"""
+    """未执行编号校验且角标配对通过时放行；真正失败才重试或降级。"""
     if state.get("citation_valid"):
+        return "valid"
+    if (
+        state.get("id_validation") in {"skipped", "unavailable", "skipped_web"}
+        and not state.get("raw_invalid_markers")
+        and not state.get("field_conflict")
+    ):
         return "valid"
     settings = get_settings()
     retries_done = int(state.get("hallucination_retry_count", 0) or 0)

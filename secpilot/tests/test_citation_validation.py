@@ -85,7 +85,8 @@ def test_hallucinated_cve_is_scrubbed_in_place(install_registry):
     state = validate("这是 CVE-9999-99999 [来源: CVE-2024-3094]")
     assert state["citation_valid"] is True
     assert state["hallucinated_ids"] == []
-    assert state["id_validation"] == "scrubbed"
+    assert state["raw_hallucinated_ids"] == ["CVE-9999-99999"]
+    assert state["id_validation"] == "checked"
     assert state["retry_feedback"] == ""
     assert "CVE-9999-99999" not in state["generation"]
     assert "编号待核实" in state["generation"]
@@ -97,9 +98,10 @@ def test_hallucinated_cwe_capec_technique(install_registry):
     install_registry({"CVE-2024-3094"})
     state = validate("CWE-99999、CAPEC-99999、T9999 都不存在 [来源: CVE-2024-3094]")
     assert state["hallucinated_ids"] == []
-    assert state["id_validation"] == "scrubbed"
+    assert state["id_validation"] == "checked"
     for bad in ("CWE-99999", "CAPEC-99999", "T9999"):
         assert bad not in state["generation"]
+    assert set(state["raw_hallucinated_ids"]) == {"CWE-99999", "CAPEC-99999", "T9999"}
 
 
 def test_registry_unavailable_skips_id_check(install_registry):
@@ -107,7 +109,8 @@ def test_registry_unavailable_skips_id_check(install_registry):
     state = validate("CVE-9999-99999 [来源: CVE-2024-3094]")
     assert state["id_validation"] == "unavailable"
     assert state["hallucinated_ids"] == []
-    assert state["citation_valid"] is True
+    assert state["citation_valid"] is False
+    assert citations.citation_gate(state) == "valid"
 
 
 def test_web_search_route_skips_id_check(install_registry):
@@ -175,6 +178,73 @@ def test_marker_absent_from_both_sources_and_documents_still_blocks(install_regi
     )
     assert state["citation_valid"] is False
     assert "引用的来源不存在" in state["retry_feedback"]
+
+
+def test_marker_prefix_collision_is_rejected(install_registry):
+    install_registry({"CVE-2024-3094"})
+    state = validate("错误前缀 [来源: CVE-2024-30940]")
+    assert state["citation_valid"] is False
+    assert state["raw_invalid_markers"] == ["CVE-2024-30940"]
+
+
+def test_marker_allows_id_with_parenthetical_note(install_registry):
+    install_registry({"CVE-2024-3094"})
+    state = validate("xz 后门 [来源: CVE-2024-3094（NVD 公告）]")
+    assert state["citation_valid"] is True
+
+
+def test_non_strict_mode_skips_id_validation(install_registry, monkeypatch):
+    from types import SimpleNamespace
+
+    install_registry({"CVE-2024-3094"})
+    monkeypatch.setattr(
+        citations,
+        "get_settings",
+        lambda: SimpleNamespace(citation_strict=False, max_hallucination_retries=2),
+    )
+    state = validate("CVE-9999-99999 [来源: CVE-2024-3094]")
+    assert state["id_validation"] == "skipped"
+    assert state["citation_valid"] is False
+    assert state["raw_hallucinated_ids"] == []
+    assert citations.citation_gate(state) == "valid"
+
+
+def test_field_conflict_blocks_even_when_id_exists(install_registry):
+    install_registry({"CVE-2024-3094"})
+    documents = [
+        Document(
+            page_content="CVSS: 10.0 (CRITICAL)",
+            metadata={"cve_id": "CVE-2024-3094", "cvss_score": 10.0},
+        )
+    ]
+    state = citations.validate_citations(
+        {
+            "generation": "CVE-2024-3094 的 CVSS 评分为 9.8 [来源: CVE-2024-3094]",
+            "sources": SOURCES,
+            "documents": documents,
+            "route": "vuln_lookup",
+        }
+    )
+    assert state["citation_valid"] is False
+    assert state["field_conflict"] == [
+        {
+            "identifier": "CVE-2024-3094",
+            "field": "cvss_score",
+            "claimed": "9.8",
+            "expected": ["10.0"],
+        }
+    ]
+
+
+def test_citation_coverage_is_observed_not_blocking(install_registry):
+    install_registry({"CVE-2024-3094"})
+    state = validate("CVE-2024-3094 是 xz 后门。CVSS 评分很高。")
+    assert state["citation_coverage_counts"] == {
+        "fact_sentences": 2,
+        "cited_fact_sentences": 0,
+    }
+    assert state["citation_coverage"] == 0.0
+    assert state["citation_valid"] is True
 
 
 def test_degrade_strips_ids_and_annotates():

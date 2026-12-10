@@ -16,7 +16,7 @@ def pct(values):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results-dir", required=True)
-    ap.add_argument("--log", default=r"D:\data\secpilot\export\logs\main_app.log")
+    ap.add_argument("--log", default=str(Path(__file__).resolve().parents[1] / "data" / "export" / "logs" / "main_app.log"))
     ap.add_argument("--skip", type=int, default=0)
     args = ap.parse_args()
 

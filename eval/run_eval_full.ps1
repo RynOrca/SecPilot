@@ -9,12 +9,13 @@ param(
     [int]$Workers = 4,
     [string]$ResultsDir = "",
     [string]$Golden = "",
-    [string]$LogPath = "D:\data\secpilot\export\logs\main_app.log"
+    [string]$LogPath = ""
 )
 $ErrorActionPreference = "Stop"
 $EvalDir = $PSScriptRoot
 $MainRoot = Split-Path $EvalDir -Parent
-$Py = Join-Path $MainRoot ".venv\Scripts\python.exe"
+$Py = if ($env:SECPILOT_PY) { $env:SECPILOT_PY } else { Join-Path $MainRoot ".venv\Scripts\python.exe" }
+if (-not $LogPath) { $LogPath = Join-Path $MainRoot "data\export\logs\main_app.log" }
 if (-not $Golden) { $Golden = Join-Path $EvalDir "golden_set.jsonl" }
 if (-not $ResultsDir) { $ResultsDir = Join-Path $EvalDir "results_full" }
 $WarmDir = "$ResultsDir`_warm"

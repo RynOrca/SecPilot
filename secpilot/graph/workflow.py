@@ -19,8 +19,10 @@
 from __future__ import annotations
 
 import sqlite3
+import time
+from datetime import datetime
 from functools import lru_cache
-from typing import Any
+from typing import Any, Callable
 
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.constants import END, START
@@ -59,6 +61,28 @@ NODE_NAMES: frozenset[str] = frozenset(
 _sqlite_connection: sqlite3.Connection | None = None
 
 
+def _timed_node(name: str, fn: Callable[[GraphState], dict[str, Any]]) -> Callable[[GraphState], dict[str, Any]]:
+    """给每个节点输出追加 started_at / elapsed_ms，并写入可追加的 state。"""
+    def wrapped(state: GraphState) -> dict[str, Any]:
+        started_at = datetime.now().astimezone().isoformat(timespec="milliseconds")
+        started = time.perf_counter()
+        result = fn(state)
+        elapsed_ms = int((time.perf_counter() - started) * 1000)
+        return {
+            **result,
+            "node_timings": [
+                {
+                    "node": name,
+                    "started_at": started_at,
+                    "ended_at": datetime.now().astimezone().isoformat(timespec="milliseconds"),
+                    "elapsed_ms": elapsed_ms,
+                }
+            ],
+        }
+
+    return wrapped
+
+
 def build_checkpointer() -> Any:
     """按配置构建 checkpointer；默认 sqlite 落盘，支持多轮追问跨进程恢复。"""
     global _sqlite_connection
@@ -88,15 +112,15 @@ def build_checkpointer() -> Any:
 def build_graph(checkpointer: Any | None = None):
     workflow = StateGraph(GraphState)
 
-    workflow.add_node("route_question", route_question)
-    workflow.add_node("retrieve", retrieve)
-    workflow.add_node("agentic_retrieve", agentic_retrieve)
-    workflow.add_node("web_search", web_search)
-    workflow.add_node("grade_documents", grade_documents)
-    workflow.add_node("generate", generate)
-    workflow.add_node("validate_citations", validate_citations)
-    workflow.add_node("degrade", degrade)
-    workflow.add_node("transform_query", transform_query)
+    workflow.add_node("route_question", _timed_node("route_question", route_question))
+    workflow.add_node("retrieve", _timed_node("retrieve", retrieve))
+    workflow.add_node("agentic_retrieve", _timed_node("agentic_retrieve", agentic_retrieve))
+    workflow.add_node("web_search", _timed_node("web_search", web_search))
+    workflow.add_node("grade_documents", _timed_node("grade_documents", grade_documents))
+    workflow.add_node("generate", _timed_node("generate", generate))
+    workflow.add_node("validate_citations", _timed_node("validate_citations", validate_citations))
+    workflow.add_node("degrade", _timed_node("degrade", degrade))
+    workflow.add_node("transform_query", _timed_node("transform_query", transform_query))
 
     workflow.add_edge(START, "route_question")
     workflow.add_conditional_edges(

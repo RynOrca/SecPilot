@@ -107,3 +107,12 @@ def test_no_limit_keeps_whole_page(captured):
     assert len(captured) == PAGE_SIZE
     assert hits == PAGE_SIZE
     assert completed is True
+
+
+def test_sync_metadata_has_filterable_timestamps(captured):
+    run(limit=1)
+    metadata = captured[0].metadata
+    assert metadata["last_modified"] == "2024-04-01T00:00:00.000"
+    assert metadata["last_modified_ts"] > 0
+    assert metadata["synced_at"]
+    assert metadata["synced_ts"] > 0

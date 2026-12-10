@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import statistics
 import sys
 import time
@@ -152,6 +153,13 @@ def chat_stream(query: str, chat_id: str, url: str = CHAT_URL, timeout: float = 
         "route": str(done.get("route") or ""),
         "complexity": str(done.get("complexity") or ""),
         "citation_valid": bool(done.get("citation_valid")),
+        "citation_checked": bool(done.get("citation_checked") or citation.get("checked")),
+        "id_validation": str(done.get("id_validation") or citation.get("id_validation") or ""),
+        "raw_hallucinated_ids": citation.get("raw_hallucinated_ids") or [],
+        "raw_invalid_markers": citation.get("raw_invalid_markers") or [],
+        "field_conflict": citation.get("field_conflict") or [],
+        "citation_coverage": float(citation.get("citation_coverage") or 0.0),
+        "citation_coverage_counts": citation.get("citation_coverage_counts") or {},
         "degraded": bool(done.get("degraded")),
         "sources": done.get("sources") or [],
         "hallucinated_ids_system": citation.get("hallucinated_ids") or [],
@@ -159,6 +167,7 @@ def chat_stream(query: str, chat_id: str, url: str = CHAT_URL, timeout: float = 
         "tool_calls": tool_calls,
         "node_starts": node_starts,
         "node_ends": node_ends,
+        "node_timings": done.get("node_timings") or node_ends,
         "server_elapsed_ms": int(done.get("elapsed_ms") or 0),
         "wall_ms": wall_ms,
         "error": error,
@@ -170,23 +179,65 @@ def _norm(text: Any) -> str:
     return " ".join(str(text or "").split()).lower()
 
 
-def fact_hits(answer: str, key_facts: list[dict[str, Any]]) -> tuple[int, int, list[str]]:
+def _fact_entities(
+    fact: dict[str, Any], evidence: list[dict[str, Any]] | None = None
+) -> set[str]:
+    """从判分点显式字段或 evidence.doc_key 推断它描述的实体。"""
+    explicit = fact.get("entity") or fact.get("cve_id")
+    if explicit:
+        return {item for item in cu.extract_ids(str(explicit)) if item}
+    field = str(fact.get("fact") or "")
+    entities: set[str] = set()
+    for entry in list(fact.get("evidence") or []) + list(evidence or []):
+        if not isinstance(entry, dict) or str(entry.get("field") or "") != field:
+            continue
+        if "value" in entry and not cu._values_equal(entry.get("value"), fact.get("value")):
+            continue
+        entities.update(cu.extract_ids(str(entry.get("doc_key") or "")))
+    return entities
+
+
+def fact_hits(
+    answer: str,
+    key_facts: list[dict[str, Any]],
+    question: str = "",
+    evidence: list[dict[str, Any]] | None = None,
+) -> tuple[int, int, list[str]]:
     """返回 (严格命中数, 宽松命中数, 严格未命中的判分点)。
 
-    严格 = 字面包含；宽松 = 忽略分隔符差异 + 中文短语二元语法覆盖率 >= 0.6。
+    多实体题额外要求「正确实体 + 字段值」出现在同一句，避免两个 CVE 的
+    CVSS 对调后仍双双命中。
     """
     strict_hits = 0
     loose_hits = 0
     missed: list[str] = []
+    question_ids = set(cu.extract_ids(question))
+    sentences = [item.strip() for item in re.split(r"(?<=[。！？!?；;\n])", answer) if item.strip()]
     for fact in key_facts or []:
         value = str((fact or {}).get("value") or "").strip()
         if not value:
             continue
         aliases = (fact or {}).get("aliases")
-        if cu.fact_match(answer, value, loose=False, aliases=aliases):
+        candidates = sentences
+        if len(question_ids) >= 2:
+            target_ids = _fact_entities(fact, evidence) or question_ids
+            candidates = [
+                sentence
+                for sentence in sentences
+                if target_ids & set(cu.extract_ids(sentence))
+            ]
+        strict_match = any(
+            cu.fact_match(sentence, value, loose=False, aliases=aliases)
+            for sentence in candidates
+        )
+        loose_match = strict_match or any(
+            cu.fact_match(sentence, value, loose=True, aliases=aliases)
+            for sentence in candidates
+        )
+        if strict_match:
             strict_hits += 1
             loose_hits += 1
-        elif cu.fact_match(answer, value, loose=True, aliases=aliases):
+        elif loose_match:
             loose_hits += 1
             missed.append(f"{(fact or {}).get('fact')}={value}")
         else:
@@ -340,7 +391,12 @@ def eval_retrieval_item(
             )
             return record
         serialized = json.dumps(payload, ensure_ascii=False)
-        hits, _loose_hits, missed = fact_hits(serialized, item.get("key_facts") or [])
+        hits, _loose_hits, missed = fact_hits(
+            serialized,
+            item.get("key_facts") or [],
+            str(item.get("question") or ""),
+            item.get("evidence") or [],
+        )
         total = len([f for f in (item.get("key_facts") or []) if str(f.get("value") or "").strip()])
         record.update(
             {
@@ -371,7 +427,12 @@ def eval_retrieval_item(
             for cve_id, payload in payloads.items()
         }
         serialized = json.dumps(payloads, ensure_ascii=False)
-        hits, _loose_hits, missed = fact_hits(serialized, item.get("key_facts") or [])
+        hits, _loose_hits, missed = fact_hits(
+            serialized,
+            item.get("key_facts") or [],
+            str(item.get("question") or ""),
+            item.get("evidence") or [],
+        )
         total = len([f for f in (item.get("key_facts") or []) if str(f.get("value") or "").strip()])
         record.update(
             {
@@ -424,7 +485,9 @@ def eval_generation_item(item: dict[str, Any], run_id: str) -> dict[str, Any]:
     result = chat_stream(question, chat_id)
     answer = result["answer"]
     key_facts = item.get("key_facts") or []
-    hits, loose_hits, missed = fact_hits(answer, key_facts)
+    hits, loose_hits, missed = fact_hits(
+        answer, key_facts, question, item.get("evidence") or []
+    )
     total = len([f for f in key_facts if str(f.get("value") or "").strip()])
 
     answer_ids = cu.extract_ids(answer)
@@ -491,6 +554,13 @@ def eval_generation_item(item: dict[str, Any], run_id: str) -> dict[str, Any]:
         "key_fact_coverage_loose": loose_hits / total if total else 0.0,
         "missed_facts": missed,
         "citation_valid": result["citation_valid"],
+        "citation_checked": result["citation_checked"],
+        "id_validation": result["id_validation"],
+        "raw_hallucinated_ids": result["raw_hallucinated_ids"],
+        "raw_invalid_markers": result["raw_invalid_markers"],
+        "field_conflict": result["field_conflict"],
+        "citation_coverage": result["citation_coverage"],
+        "citation_coverage_counts": result["citation_coverage_counts"],
         "citation_event_present": result["citation_event_present"],
         "degraded": result["degraded"],
         "hallucinated_ids_system": result["hallucinated_ids_system"],
@@ -502,6 +572,8 @@ def eval_generation_item(item: dict[str, Any], run_id: str) -> dict[str, Any]:
         ),
         "llm_node_calls": sum(1 for node in result["node_starts"] if node in LLM_NODE_NAMES),
         "node_starts": result["node_starts"],
+        "node_ends": result["node_ends"],
+        "node_timings": result["node_timings"],
         "server_elapsed_ms": result["server_elapsed_ms"],
         "wall_ms": result["wall_ms"],
         "error": result["error"],
@@ -556,6 +628,33 @@ def aggregate_retrieval(records: list[dict[str, Any]]) -> dict[str, Any]:
     return summary
 
 
+def paired_semantic_summary(
+    golden: list[dict[str, Any]],
+    records_by_config: dict[str, list[dict[str, Any]]],
+) -> dict[str, Any] | None:
+    """current 与 naive_search 只取同一批语义题，消除分母差异。"""
+    if "current" not in records_by_config or "naive_search" not in records_by_config:
+        return None
+    semantic_ids = {
+        str(item.get("id"))
+        for item in golden
+        if item.get("expected_tool") == "search_vulns"
+    }
+    if not semantic_ids:
+        return None
+    configs = {
+        config: aggregate_retrieval(
+            [r for r in records_by_config[config] if str(r.get("id")) in semantic_ids]
+        )["all"]
+        for config in ("current", "naive_search")
+    }
+    return {
+        "n": len(semantic_ids),
+        "question_ids": sorted(semantic_ids),
+        "configs": configs,
+    }
+
+
 def aggregate_generation(records: list[dict[str, Any]]) -> dict[str, Any]:
     groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for record in records:
@@ -572,6 +671,35 @@ def aggregate_generation(records: list[dict[str, Any]]) -> dict[str, Any]:
         fact_hits_total = sum(r["key_fact_hits"] for r in items)
         fact_loose_total = sum(r.get("key_fact_hits_loose", r["key_fact_hits"]) for r in items)
         fact_total = sum(r["key_fact_total"] for r in items)
+        checked = [
+            r for r in items
+            if r.get("citation_checked") or r.get("id_validation") == "checked"
+        ]
+        citation_by_state: dict[str, dict[str, Any]] = {}
+        for state in ("checked", "skipped", "unavailable", "skipped_web", ""):
+            state_items = [r for r in items if str(r.get("id_validation") or "") == state]
+            if state_items:
+                citation_by_state[state or "unknown"] = {
+                    "n": len(state_items),
+                    "valid": sum(1 for r in state_items if r.get("citation_valid")),
+                    "valid_rate": mean(
+                        [1.0 if r.get("citation_valid") else 0.0 for r in state_items]
+                    ),
+                }
+        node_values: dict[str, list[float]] = defaultdict(list)
+        for record in items:
+            for timing in record.get("node_timings") or record.get("node_ends") or []:
+                node = str(timing.get("node") or "")
+                if node:
+                    node_values[node].append(float(timing.get("elapsed_ms") or 0))
+        node_latency = {
+            node: {
+                "n": len(values),
+                "p50_ms": percentile(values, 50),
+                "p95_ms": percentile(values, 95),
+            }
+            for node, values in sorted(node_values.items())
+        }
         summary[name] = {
             "n": len(items),
             "key_fact_coverage_micro": fact_hits_total / fact_total if fact_total else 0.0,
@@ -584,7 +712,17 @@ def aggregate_generation(records: list[dict[str, Any]]) -> dict[str, Any]:
             "full_cover_rate_loose": mean(
                 [1.0 if r.get("key_fact_coverage_loose", r["key_fact_coverage"]) >= 1.0 else 0.0 for r in items]
             ),
-            "citation_valid_rate": mean([1.0 if r["citation_valid"] else 0.0 for r in items]),
+            "citation_valid_rate": mean(
+                [1.0 if r.get("citation_valid") else 0.0 for r in checked]
+            ),
+            "citation_valid_rate_all": mean(
+                [1.0 if r.get("citation_valid") else 0.0 for r in items]
+            ),
+            "citation_checked_n": len(checked),
+            "citation_by_state": citation_by_state,
+            "citation_coverage": mean([float(r.get("citation_coverage") or 0.0) for r in items]),
+            "field_conflict_rate": mean([1.0 if r.get("field_conflict") else 0.0 for r in items]),
+            "node_latency": node_latency,
             "degraded_rate": mean([1.0 if r["degraded"] else 0.0 for r in items]),
             "empty_answer_rate": mean([1.0 if r["empty_answer"] else 0.0 for r in items]),
             "route_hit_rate": mean([1.0 if r["route_hit"] else 0.0 for r in items]),
@@ -791,6 +929,7 @@ def build_report(
     tools_check: dict[str, Any] | None,
     run_meta: dict[str, Any],
     routing_gain: dict[str, Any] | None = None,
+    paired_semantic: dict[str, Any] | None = None,
 ) -> str:
     lines: list[str] = []
     lines.append("# SecPilot 评测报告（EVAL-1）")
@@ -867,6 +1006,36 @@ def build_report(
         )
         lines.append("")
 
+    if paired_semantic:
+        lines.append("### 同题配对语义检索（current vs naive_search）")
+        lines.append("")
+        lines.append(
+            f"仅比较 {paired_semantic['n']} 道 `search_vulns` 语义题，两个配置使用完全相同的题目集合。"
+        )
+        lines.append("")
+        paired_rows = []
+        for config in ("current", "naive_search"):
+            metrics = paired_semantic["configs"][config]
+            paired_rows.append(
+                [
+                    config,
+                    str(metrics["semantic_n"]),
+                    _pct(metrics["recall@1"]),
+                    _pct(metrics["recall@5"]),
+                    _pct(metrics["recall@10"]),
+                    f"{metrics['mrr@10']:.3f}",
+                    _pct(metrics["exact@10"]),
+                    f"{metrics['latency_p50_ms']:.0f} / {metrics['latency_p95_ms']:.0f}",
+                ]
+            )
+        lines.append(
+            _table(
+                ["配置", "题数", "Recall@1", "Recall@5", "Recall@10", "MRR@10", "全覆盖@10", "P50/P95 (ms)"],
+                paired_rows,
+            )
+        )
+        lines.append("")
+
     if routing_gain:
         lines.append("### 工具路由增益（current vs naive_search）")
         lines.append("")
@@ -936,6 +1105,33 @@ def build_report(
             )
         )
         lines.append("")
+        all_metrics = generation_summary.get("all") or {}
+        if all_metrics.get("citation_by_state"):
+            lines.append("引用校验按状态分分母（`citation_valid_rate` 只统计 checked）：")
+            lines.append("")
+            lines.append(
+                _table(
+                    ["状态", "题数", "有效数", "有效率"],
+                    [
+                        [state, str(values["n"]), str(values["valid"]), _pct(values["valid_rate"])]
+                        for state, values in all_metrics["citation_by_state"].items()
+                    ],
+                )
+            )
+            lines.append("")
+        if all_metrics.get("node_latency"):
+            lines.append("节点耗时（按节点汇总所有调用，含重试）：")
+            lines.append("")
+            lines.append(
+                _table(
+                    ["节点", "调用数", "P50 (ms)", "P95 (ms)"],
+                    [
+                        [node, str(values["n"]), f"{values['p50_ms']:.0f}", f"{values['p95_ms']:.0f}"]
+                        for node, values in all_metrics["node_latency"].items()
+                    ],
+                )
+            )
+            lines.append("")
         lines.append(
             "> 事实命中率 = key_facts 命中率（确定性判分，不依赖 LLM 裁判）。"
             "严格 = 字面包含；宽松 = 忽略中英文分隔符差异，并对中文短语用二元语法覆盖率 >= 0.6，"
@@ -1120,6 +1316,13 @@ def run_generation(
                 "key_fact_coverage_loose": 0.0,
                 "missed_facts": [],
                 "citation_valid": False,
+                "citation_checked": False,
+                "id_validation": "",
+                "raw_hallucinated_ids": [],
+                "raw_invalid_markers": [],
+                "field_conflict": [],
+                "citation_coverage": 0.0,
+                "citation_coverage_counts": {},
                 "citation_event_present": False,
                 "degraded": False,
                 "hallucinated_ids_system": [],
@@ -1129,6 +1332,8 @@ def run_generation(
                 "expected_source_coverage": 0.0,
                 "llm_node_calls": 0,
                 "node_starts": [],
+                "node_ends": [],
+                "node_timings": [],
                 "server_elapsed_ms": 0,
                 "wall_ms": 0,
                 "error": f"{type(exc).__name__}: {exc}",
@@ -1167,7 +1372,12 @@ def rescore_generation(
         if not item:
             continue
         key_facts = item.get("key_facts") or []
-        hits, loose_hits, missed = fact_hits(str(record.get("answer") or ""), key_facts)
+        hits, loose_hits, missed = fact_hits(
+            str(record.get("answer") or ""),
+            key_facts,
+            str(item.get("question") or ""),
+            item.get("evidence") or [],
+        )
         total = len([f for f in key_facts if str(f.get("value") or "").strip()])
         record["key_fact_hits"] = hits
         record["key_fact_hits_loose"] = loose_hits
@@ -1348,6 +1558,7 @@ def main() -> int:
     generation_by_id = {str(record.get("id")): record for record in generation_records}
     bad_cases = classify_bad_cases(golden_by_id, retrieval_by_id, generation_by_id)
     routing_gain = compute_routing_gain(golden, retrieval_records_by_config)
+    paired_semantic = paired_semantic_summary(golden, retrieval_records_by_config)
 
     metrics = {
         "run_id": run_id,
@@ -1355,6 +1566,7 @@ def main() -> int:
         "golden_count": len(golden),
         "retrieval": retrieval_summaries,
         "routing_gain": routing_gain,
+        "paired_semantic": paired_semantic,
         "generation": generation_summary,
         "bad_case_counts": {reason: len(cases) for reason, cases in bad_cases.items()},
         "tools_check": tools_check,
@@ -1376,6 +1588,7 @@ def main() -> int:
                 "golden_file": str(Path(args.golden)),
             },
             routing_gain=routing_gain,
+            paired_semantic=paired_semantic,
         )
         (results_dir / "report.md").write_text(report, encoding="utf-8")
         print(f"报告已写入 {results_dir / 'report.md'}")

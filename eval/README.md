@@ -51,7 +51,10 @@
 ## 用法
 
 ```powershell
-$py = "D:\Code\项目\RAG企业知识库项目（网安）\.venv\Scripts\python.exe"
+$py = if ($env:SECPILOT_PY) { $env:SECPILOT_PY } else { Join-Path $PWD ".venv\Scripts\python.exe" }
+
+# 0) 离线 smoke（不调用任何服务）
+& $py scripts\smoke.py
 
 # 1) 合并分片 + 校验 Golden Set（100 条 / 4 类各 25 / multi_hop >= 25）
 & $py eval\merge_golden.py
@@ -87,10 +90,15 @@ $py = "D:\Code\项目\RAG企业知识库项目（网安）\.venv\Scripts\python.
 
 - 事实命中率 = `key_facts` 命中率（确定性判分，不依赖 LLM 裁判）
   - 严格：字面包含；宽松：忽略中英文分隔符差异 + 中文短语二元语法覆盖率 >= 0.6 + 判分点别名（英文术语的中文译名）
-- 引用有效率（系统 `citation_valid`）、降级率、空答案率
-- 编造编号率：用 `.id_index.json`（421,959 个编号）**独立复算**，与系统自报 `hallucinated_ids` 交叉验证
+  - 否定语境不计命中：“CVSS 不是 9.8”不得给 9.8 送分；“不是 A 而是 B”中的 B 仍可命中
+  - 多实体题要求正确实体与字段值同句共现，避免两个 CVE 的 CVSS 对调后双双命中
+- 引用校验：`citation_valid_rate` 只以 `id_validation=checked` 的题目为分母，报告同时列出 checked / skipped / unavailable / skipped_web 四态
+- 引用覆盖率：带来源的事实句数 / 事实句数，只统计不阻断
+- 字段冲突：CVSS / EPSS / 发布日期 / 影响版本与上下文不一致时记为 `field_conflict`
+- 编造编号率：用 `.id_index.json`（421,959 个编号）**独立复算**，与系统自报 `hallucinated_ids` 交叉验证；原始编造值保留在 `raw_hallucinated_ids`
 - 路由准确率：实际 `tool_call` 是否命中 `expected_tool`（`get_cve_multi` 要求题干里每个 CVE 都被 `get_cve` 查过）
-- 延迟 P50 / P95（服务端 `elapsed_ms` 与客户端墙钟）、LLM 节点调用数
+- 延迟：服务端 P50 / P95、客户端墙钟，以及 route / retrieve / generate / validate 等节点调用的 P50 / P95
+- `metrics.json` 的 `paired_semantic`：current 与 naive_search 只取同一批 80 道语义题，消除分母差异
 
 ## 已知边界
 

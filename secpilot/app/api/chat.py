@@ -50,7 +50,14 @@ HEARTBEAT_INTERVAL_S = 10.0
 STATE_KEYS = (
     "sources",
     "citation_valid",
+    "citation_checked",
+    "id_validation",
     "hallucinated_ids",
+    "raw_hallucinated_ids",
+    "raw_invalid_markers",
+    "field_conflict",
+    "citation_coverage",
+    "citation_coverage_counts",
     "degraded",
     "route",
     "complexity",
@@ -90,7 +97,8 @@ def _tool_calls_from_output(output: Any) -> list[dict[str, Any]]:
 
 async def _event_stream(graph: Any, config: dict[str, Any], request: ChatRequest) -> AsyncIterator[str]:
     started_at = time.perf_counter()
-    node_started_at: dict[str, float] = {}
+    node_started_at: dict[str, tuple[float, str]] = {}
+    node_timings: list[dict[str, Any]] = []
     answer_parts: list[str] = []
     final: dict[str, Any] = {}
     citation_checked = False
@@ -134,12 +142,27 @@ async def _event_stream(graph: Any, config: dict[str, Any], request: ChatRequest
                         yield _sse("token", TokenPayload(delta="", reset=True).model_dump())
                     answer_parts.clear()
                 sequence += 1
-                node_started_at[name] = time.perf_counter()
-                yield _sse("node_start", NodeStartPayload(node=name, seq=sequence).model_dump())
+                node_started_iso = _now_iso()
+                node_started_at[name] = (time.perf_counter(), node_started_iso)
+                yield _sse(
+                    "node_start",
+                    NodeStartPayload(node=name, seq=sequence, started_at=node_started_iso).model_dump(),
+                )
 
             elif kind == "on_chain_end" and name in NODE_NAMES:
                 output = (event.get("data") or {}).get("output")
-                elapsed = time.perf_counter() - node_started_at.pop(name, time.perf_counter())
+                node_started_perf, node_started_iso = node_started_at.pop(
+                    name, (time.perf_counter(), _now_iso())
+                )
+                elapsed = time.perf_counter() - node_started_perf
+                node_ended_iso = _now_iso()
+                timing = {
+                    "node": name,
+                    "started_at": node_started_iso,
+                    "ended_at": node_ended_iso,
+                    "elapsed_ms": int(elapsed * 1000),
+                }
+                node_timings.append(timing)
 
                 if isinstance(output, dict):
                     for key in STATE_KEYS:
@@ -153,6 +176,8 @@ async def _event_stream(graph: Any, config: dict[str, Any], request: ChatRequest
                     NodeEndPayload(
                         node=name,
                         elapsed_ms=int(elapsed * 1000),
+                        started_at=node_started_iso,
+                        ended_at=node_ended_iso,
                         output_keys=sorted(output.keys()) if isinstance(output, dict) else [],
                     ).model_dump(),
                 )
@@ -207,7 +232,14 @@ async def _event_stream(graph: Any, config: dict[str, Any], request: ChatRequest
             CitationPayload(
                 sources=source_items,
                 valid=valid,
+                checked=bool(final.get("citation_checked")),
+                id_validation=str(final.get("id_validation") or ""),
                 hallucinated_ids=[str(item) for item in (final.get("hallucinated_ids") or [])],
+                raw_hallucinated_ids=[str(item) for item in (final.get("raw_hallucinated_ids") or [])],
+                raw_invalid_markers=[str(item) for item in (final.get("raw_invalid_markers") or [])],
+                field_conflict=final.get("field_conflict") or [],
+                citation_coverage=float(final.get("citation_coverage") or 0.0),
+                citation_coverage_counts=final.get("citation_coverage_counts") or {},
                 degraded=degraded,
             ).model_dump(),
         )
@@ -235,6 +267,14 @@ async def _event_stream(graph: Any, config: dict[str, Any], request: ChatRequest
             route=str(final.get("route") or ""),
             complexity=str(final.get("complexity") or ""),
             citation_valid=valid,
+            citation_checked=bool(final.get("citation_checked")),
+            id_validation=str(final.get("id_validation") or ""),
+            raw_hallucinated_ids=[str(item) for item in (final.get("raw_hallucinated_ids") or [])],
+            raw_invalid_markers=[str(item) for item in (final.get("raw_invalid_markers") or [])],
+            field_conflict=final.get("field_conflict") or [],
+            citation_coverage=float(final.get("citation_coverage") or 0.0),
+            citation_coverage_counts=final.get("citation_coverage_counts") or {},
+            node_timings=node_timings,
             degraded=degraded,
             sources=source_items,
         ).model_dump(),

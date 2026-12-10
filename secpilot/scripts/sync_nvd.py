@@ -217,6 +217,10 @@ def build_nvd_document(
         if reference.get("url")
     ][:10]
     last_modified = str(cve.get("lastModified") or "")
+    last_modified_date, last_modified_ts = parse_date(last_modified)
+    synced_now = datetime.now(timezone.utc)
+    synced_at = synced_now.isoformat(timespec="seconds")
+    synced_ts = int(synced_now.timestamp())
 
     text = compose(
         cve_id,
@@ -237,6 +241,11 @@ def build_nvd_document(
         "severity": severity,
         "published_date": published_date,
         "published_ts": published_ts,
+        "last_modified": last_modified,
+        "last_modified_date": last_modified_date,
+        "last_modified_ts": last_modified_ts,
+        "synced_at": synced_at,
+        "synced_ts": synced_ts,
         "related_ids": cwe_ids,
         "affected_products": products,
         "references": references,

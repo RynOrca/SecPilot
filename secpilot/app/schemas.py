@@ -28,11 +28,14 @@ class ChatRequest(BaseModel):
 class NodeStartPayload(BaseModel):
     node: str
     seq: int
+    started_at: str = ""
 
 
 class NodeEndPayload(BaseModel):
     node: str
     elapsed_ms: int
+    started_at: str = ""
+    ended_at: str = ""
     output_keys: list[str] = Field(default_factory=list)
 
 
@@ -74,7 +77,14 @@ class SourceItem(BaseModel):
 class CitationPayload(BaseModel):
     sources: list[SourceItem] = Field(default_factory=list)
     valid: bool = False
+    checked: bool = False
+    id_validation: str = ""
     hallucinated_ids: list[str] = Field(default_factory=list)
+    raw_hallucinated_ids: list[str] = Field(default_factory=list)
+    raw_invalid_markers: list[str] = Field(default_factory=list)
+    field_conflict: list[dict[str, Any]] = Field(default_factory=list)
+    citation_coverage: float = 0.0
+    citation_coverage_counts: dict[str, int] = Field(default_factory=dict)
     degraded: bool = False
 
 
@@ -85,6 +95,14 @@ class DonePayload(BaseModel):
     route: str = ""
     complexity: str = ""
     citation_valid: bool = False
+    citation_checked: bool = False
+    id_validation: str = ""
+    raw_hallucinated_ids: list[str] = Field(default_factory=list)
+    raw_invalid_markers: list[str] = Field(default_factory=list)
+    field_conflict: list[dict[str, Any]] = Field(default_factory=list)
+    citation_coverage: float = 0.0
+    citation_coverage_counts: dict[str, int] = Field(default_factory=dict)
+    node_timings: list[dict[str, Any]] = Field(default_factory=list)
     degraded: bool = False
     sources: list[SourceItem] = Field(default_factory=list)
 

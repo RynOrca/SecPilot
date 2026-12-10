@@ -18,13 +18,17 @@ secrets.*
 credentials.*
 
 # ============================================================ 运行时产物
-data/
+data/*
 datas/
 logs/
 *.log
 *.db
 *.sqlite3
 *.pdf
+
+# 可分发小型语料例外
+!data/smoke_corpus/
+!data/smoke_corpus/**
 
 # ============================================================ 前端
 node_modules/
@@ -50,6 +54,7 @@ eval/*
 !eval/validate_golden.py
 !eval/golden_set.jsonl
 !eval/README.md
+!eval/test_judge_integrity.py
 
 # ============================================================ 启动脚本通过 Release 分发
 *.ps1

@@ -38,13 +38,20 @@ class GraphState(TypedDict, total=False):
     # ---- P0-3 答案溯源 ----
     sources: list[dict[str, Any]]
     citation_valid: bool
+    citation_checked: bool
     hallucinated_ids: list[str]
+    raw_hallucinated_ids: list[str]
+    raw_invalid_markers: list[str]
+    field_conflict: list[dict[str, Any]]
+    citation_coverage: float
+    citation_coverage_counts: dict[str, int]
     degraded: bool
 
     # ---- P0-4 编号校验 ----
-    id_validation: str  # checked / skipped / unavailable
+    id_validation: str  # checked / skipped / unavailable / skipped_web
 
     # ---- 可观测性 ----
+    node_timings: Annotated[list[dict[str, Any]], operator.add]
     tool_calls: list[dict[str, Any]]
     grade_mode: str  # rerank / llm_concurrent
     llm_calls: int
@@ -52,3 +59,4 @@ class GraphState(TypedDict, total=False):
 
     # ---- 安全护栏（graph/nodes/_guards.py）----
     guard_triggered: str  # injection / output / ""
+    evidence_injection: list[dict[str, str]]
