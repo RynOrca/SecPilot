@@ -576,7 +576,7 @@ body{
 .btn.sm{height:28px;padding:0 10px;font-size:12px}
 .btn.danger:hover{border-color:var(--down);color:var(--down);background:var(--down-50)}
 
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--line-2);
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line-2);
   border:1px solid var(--line-2);border-radius:12px;overflow:hidden;margin-bottom:22px}
 .stat{background:var(--paper);padding:16px 18px}
 .stat .lb{font-size:11.5px;color:var(--ink-4);font-weight:500;margin-bottom:7px;
@@ -586,6 +586,7 @@ body{
 .stat .sub{font-size:11.5px;color:var(--ink-4);margin-top:6px}
 .stat.c .vl{color:var(--crit)} .stat.h .vl{color:var(--high)}
 .stat.k .vl{color:var(--v-600)}
+.stat.w .vl{color:var(--warn)}
 
 .filters{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .chip{
@@ -603,7 +604,7 @@ body{
 /* 风险表格 */
 .ftable{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--paper)}
 .frow{
-  display:grid;grid-template-columns:78px 152px 76px 60px 66px 52px minmax(0,1fr) 74px;
+  display:grid;grid-template-columns:78px 152px 76px 60px 66px 52px minmax(0,1fr) 74px 86px;
   align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line-2);
   cursor:pointer;transition:background .12s var(--ease);
 }
@@ -641,6 +642,42 @@ body{
 .rel.exact{background:var(--crit-50);color:var(--crit)}
 .rel.partial{background:var(--high-50);color:var(--high)}
 .rel.unknown{background:var(--warn-50);color:var(--warn)}
+.rel.off{background:transparent;color:var(--ink-5);font-weight:500}
+
+/* 判定关系（match_relation）小标签 */
+.mrel{font-size:10.5px;font-weight:600;padding:2px 6px;border-radius:4px;justify-self:start;
+  white-space:nowrap}
+.mrel.exact{background:var(--up-50);color:var(--up)}
+.mrel.in_range{background:var(--v-50);color:var(--v-600)}
+.mrel.partial{background:var(--med-50);color:var(--med)}
+.mrel.off{background:transparent;color:var(--ink-5);font-weight:500}
+
+/* ---- 待确认（suspected）：一律琥珀色，这不是确认漏洞 ---- */
+.sus{margin-top:22px;border:1px solid var(--line);border-radius:12px;background:var(--paper);
+  overflow:hidden}
+.sus-h{display:flex;align-items:center;gap:10px;padding:13px 16px;
+  border-bottom:1px solid var(--line-2);background:var(--warn-50)}
+.sus-h .t{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--warn)}
+.sus-h .t .n{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--paper);
+  color:var(--warn);font-variant-numeric:tabular-nums}
+.sus-h .d{margin-left:auto;font-size:11.5px;color:var(--ink-4)}
+.srow{display:grid;grid-template-columns:150px 72px 58px minmax(0,1fr);align-items:start;gap:10px;
+  padding:12px 16px;border-bottom:1px solid var(--line-2)}
+.srow:last-child{border-bottom:0}
+.srow.head{align-items:center;padding:9px 16px;background:var(--canvas);font-size:11px;
+  font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-4)}
+.srow .sid{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .slv{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;
+  padding:2px 6px;border-radius:4px;background:var(--warn-50);color:var(--warn);justify-self:start}
+.srow .srisk{font-size:12.5px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.srow .sm{min-width:0}
+.srow .sm .l1{font-size:12.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.srow .sm .l1 b{color:var(--ink);font-weight:600}
+.srow .sm .l1 i{font-style:normal;color:var(--ink-5);margin:0 6px}
+.srow .sm .l2{font-size:11.5px;line-height:1.6;color:var(--warn);margin-top:3px}
+.sus-more{display:flex;justify-content:center;padding:10px 16px;border-top:1px solid var(--line-2)}
 
 .fdetail{padding:0 16px 16px;background:var(--v-50);border-bottom:1px solid var(--line-2)}
 .fdetail-in{padding-top:4px;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px}
@@ -733,6 +770,18 @@ body{
   cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
 .pitem .x:hover{background:var(--down-50);color:var(--down)}
 .nrow{display:flex;gap:8px}
+.scanbox{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:12px 13px;background:var(--canvas)}
+.scanbox .sh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3);margin-bottom:9px}
+.scanbox .sh b{color:var(--ink);font-weight:600}
+.scanbox .sh .ln{margin-left:auto;color:var(--ink-4);font-size:11px;max-width:170px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.scanbox .sl{max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.scanbox .si{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 2px;cursor:pointer}
+.scanbox .si input{flex:none;margin:0;cursor:pointer}
+.scanbox .si .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scanbox .si .sz{margin-left:auto;flex:none;color:var(--ink-4);font-size:11px;font-variant-numeric:tabular-nums}
+.scanbox .sa{display:flex;gap:8px;margin-top:11px}
+.scanbox .msg{margin-top:9px;font-size:11.5px;color:var(--ink-4);line-height:1.6}
 .idxbox{border:1px solid var(--line);border-radius:10px;padding:13px 14px;background:var(--canvas)}
 .idxbox .kv{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0}
 .idxbox .kv span{color:var(--ink-4)}
@@ -881,6 +930,64 @@ body{
   border-top:1px solid var(--line-2);background:var(--paper);
 }
 .set-foot .info{font-size:12px;color:var(--ink-4);margin-right:auto}
+
+/* ============ 设置页 · RAG 双模式 ============ */
+.rmode-seg{display:inline-flex;padding:3px;border-radius:10px;background:var(--canvas);
+  border:1px solid var(--line);gap:2px;margin-bottom:20px}
+.rmode-seg button{
+  height:32px;padding:0 18px;border:0;border-radius:8px;background:transparent;
+  font-family:inherit;font-size:13px;color:var(--ink-3);cursor:pointer;
+  transition:all .12s var(--ease);
+}
+.rmode-seg button:hover{color:var(--ink)}
+.rmode-seg button.on{background:var(--paper);color:var(--ink);font-weight:600;
+  box-shadow:var(--shadow-card)}
+
+.rcard{
+  border:1px solid var(--line);border-radius:14px;background:var(--paper);
+  box-shadow:var(--shadow-card);padding:16px 18px;margin-bottom:14px;
+}
+.rcard-h{display:flex;align-items:center;gap:9px;margin-bottom:13px}
+.rcard-h b{font-size:13px;font-weight:600;color:var(--ink)}
+.rcard-h .sub{font-size:11.5px;color:var(--ink-5)}
+.rcard-h .badge{margin-left:auto}
+
+.badge{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 9px;border-radius:10px;
+  font-size:11px;font-weight:600;background:var(--line-2);color:var(--ink-4);white-space:nowrap;
+  max-width:280px;overflow:hidden;text-overflow:ellipsis}
+.badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;flex:none}
+.badge.ok{background:color-mix(in srgb,var(--up) 14%,transparent);color:var(--up)}
+.badge.err{background:color-mix(in srgb,var(--down) 14%,transparent);color:var(--down)}
+.badge.run{background:var(--v-50);color:var(--v-600)}
+
+.rkv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.rkv > div{padding:10px 12px;border-radius:10px;background:var(--canvas);min-width:0}
+.rkv span{display:block;font-size:11px;color:var(--ink-5);margin-bottom:4px}
+.rkv b{display:block;font-size:13px;font-weight:600;color:var(--ink);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rkv b.mono{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:500}
+
+.rbar{height:5px;border-radius:3px;background:var(--line-2);overflow:hidden;margin-top:12px}
+.rbar i{display:block;height:100%;width:0;background:var(--v);border-radius:3px;
+  transition:width .3s var(--ease)}
+.rsteps{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.rsteps:empty{display:none}
+
+.ract{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+.rfold{margin-top:14px;border-top:1px solid var(--line-3);padding-top:12px}
+.rfold summary{cursor:pointer;font-size:12.5px;color:var(--ink-3);list-style:none;
+  display:inline-flex;align-items:center;gap:6px;user-select:none}
+.rfold summary::-webkit-details-marker{display:none}
+.rfold summary::before{content:"›";display:inline-block;font-size:15px;line-height:1;
+  transition:transform .14s var(--ease)}
+.rfold[open] summary::before{transform:rotate(90deg)}
+.rfold summary:hover{color:var(--ink)}
+.rfold .in{margin-top:12px}
+
+.rconfirm{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--warn-50);
+  border:1px solid var(--warn-50);font-size:12.5px;color:var(--warn);line-height:1.7}
+.rconfirm .act{display:flex;gap:8px;margin-top:10px}
 
 /* 同步面板（设置页 · 数据同步） */
 .syncbox{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:24px;
@@ -1140,6 +1247,27 @@ body{
           载入示例项目（log4j / xz / Exchange 等）
         </button>
       </div>
+    </div>
+
+    <div class="dsec">
+      <div class="dsec-h">导入组件</div>
+      <div class="nrow">
+        <button class="btn sm" id="btnScanFolder" style="flex:1;justify-content:center">
+          选择项目文件夹（自动扫描）
+        </button>
+      </div>
+      <div class="nrow" style="margin-top:8px">
+        <button class="btn sm" id="btnPickFiles" style="flex:1;justify-content:center">
+          选择依赖文件（可多选）
+        </button>
+      </div>
+      <div class="scanbox hidden" id="scanBox"></div>
+      <div class="scanbox hidden" id="impNote"></div>
+    </div>
+
+    <div class="dsec hidden" id="pendSec">
+      <div class="dsec-h">待补版本</div>
+      <div class="scanbox" id="pendBox"></div>
     </div>
 
     <div class="dsec">
@@ -1532,6 +1660,8 @@ let assets = [];
 let report = null;             // match 结果
 let filter = 'all';
 let openCve = null;
+let susOpen = false;           // 待确认区块是否已展开全部
+const SUS_PAGE = 20;           // 待确认默认只渲染前 20 条
 
 const NODE_LABEL = {
   route_question:'路由', retrieve:'检索', agentic_retrieve:'Agentic 检索',
@@ -1540,6 +1670,8 @@ const NODE_LABEL = {
 };
 const REL_LABEL = {exact:'精确', partial:'部分', unknown:'待确认', mismatch:'不匹配'};
 const LV_LABEL = {critical:'Critical', high:'High', medium:'Medium', low:'Low'};
+/* match_relation：findings 的判定依据 */
+const MR_LABEL = {exact:'精确版本', in_range:'区间命中', partial:'前缀命中'};
 
 /* ---------------- HTTP ---------------- */
 async function api(path, opts = {}) {
@@ -1575,14 +1707,21 @@ function setApiState(state, text) {
   b.className = 'tbtn ' + (state || '');
   $('apiTxt').textContent = text;
 }
+
+/* 顶栏徽标在 Electron 下只跟主进程状态快照走：那份快照同时管 rag-core(8765)
+   和主 API(8000)。要是这里再按 /health 覆盖一次，就会出现「徽标后端在线、
+   面板 rag-core 不可用」的自相矛盾（主项目通、检索层没响应时 /health 是成功的）。
+   只有浏览器直接打开 file://、没有主进程时，才退回自己探。 */
+const BK_FROM_MAIN = !!(window.secpilot && window.secpilot.onBackendStatus);
+
 async function probeBackend() {
-  setApiState('busy', '连接中');
+  if (!BK_FROM_MAIN) setApiState('busy', '连接中');
   try {
     await api('/health');
-    setApiState('ok', '后端在线');
+    if (!BK_FROM_MAIN) setApiState('ok', '后端在线');
     return true;
   } catch (e) {
-    setApiState('err', '后端离线');
+    if (!BK_FROM_MAIN) setApiState('err', '后端离线');
     return false;
   }
 }
@@ -1599,7 +1738,10 @@ const BK_PHASE_LABEL = {
   skipped: '未启动',
   down: '离线',
 };
-const BK_ORDER = ['launching', 'warming', 'main-starting'];
+// 步骤条下标：卡死时主进程上报的 phase 是 'stalled'，真正卡在哪一步看 stallPhase。
+// core-down（主项目已通、检索层没响应）算在「rag-core 预热」这一步。
+const BK_STEP_INDEX = { launching: 0, warming: 1, 'main-starting': 2, 'core-down': 1 };
+const isBadState = s => s.state === 'stalled' || s.state === 'failed';
 let bkLast = null;
 
 function bkRender(s) {
@@ -1624,18 +1766,17 @@ function bkRender(s) {
   $('bkTag').textContent = BK_PHASE_LABEL[s.phase] || BK_PHASE_LABEL[s.state] || '未知';
 
   // 阶段步骤：done / now / bad
-  const curIdx = s.phase === 'ready' ? 3 : BK_ORDER.indexOf(s.phase);
-  const isBad = s.state === 'stalled' || s.state === 'failed';
+  // 卡死 / 失败时 phase 被改写成 'stalled' / 'failed'，真正卡在哪一步看 stallPhase
+  const stepPhase = isBadState(s) ? (s.stallPhase || s.phase) : s.phase;
+  const curIdx = s.phase === 'ready' ? 3 : (BK_STEP_INDEX[stepPhase] ?? 0);
+  const isBad = isBadState(s);
   document.querySelectorAll('#bkpop .bkstep').forEach((n, i) => {
     n.className = 'bkstep';
     if (s.phase === 'ready') n.classList.add('done');
     else if (isBad) {
-      // 卡死时把当前阶段标红，其前面的标完成
-      const at = s.phase === 'stalled' || s.phase === 'failed'
-        ? Math.max(curIdx, 0)
-        : Math.max(curIdx, 0);
-      if (i < at) n.classList.add('done');
-      else if (i === at) n.classList.add('bad');
+      // 卡死时把卡住的那一步标红，其前面的标完成
+      if (i < curIdx) n.classList.add('done');
+      else if (i === curIdx) n.classList.add('bad');
     } else if (i < curIdx) n.classList.add('done');
     else if (i === curIdx) n.classList.add('now');
   });
@@ -2288,6 +2429,7 @@ async function createDemoProject() {
 function renderAssets() {
   const box = $('alist');
   $('assetCt').textContent = assets.length ? assets.length + ' items' : '';
+  renderPending();
   if (!project) {
     box.innerHTML = '<div class="refs-empty">先在顶栏「项目」里<br>创建或选择一个项目</div>';
     return;
@@ -2296,18 +2438,20 @@ function renderAssets() {
     box.innerHTML = '<div class="refs-empty">这个项目还没有组件<br>导入依赖文件，或手动添加</div>';
     return;
   }
-  const badIds = new Set(((report && report.unresolved) || []).map(u => u.asset_id));
+  const unres = new Map(((report && report.unresolved) || []).map(u => [u.asset_id, u.reason || '']));
+  const badIds = new Set(unres.keys());
   const good = assets.filter(a => !badIds.has(a.id));
   const bad = assets.filter(a => badIds.has(a.id));
   const item = a => {
     const nm = (a.vendor ? a.vendor + ' / ' : '') + a.product;
     const src = a.source === 'manual' ? '手动录入'
       : (a.source ? String(a.source).replace(/^file:/, '') : '');
+    const why = unres.get(a.id) || '语料里查不到该产品';
     return '<div class="aitem' + (badIds.has(a.id) ? ' bad' : '') + '" data-id="' + esc(a.id) + '">' +
       '<span class="dot"></span>' +
       '<div class="tx">' +
         '<div class="nm">' + esc(nm) + ' <i>' + esc(a.version || '') + '</i></div>' +
-        '<div class="mt">' + esc(src) + (badIds.has(a.id) ? ' · 语料里查不到该产品' : '') + '</div>' +
+        '<div class="mt">' + esc(src) + (badIds.has(a.id) ? ' · ' + esc(why) : '') + '</div>' +
       '</div>' +
       '<button class="x" title="移除">' +
         '<svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>' +
@@ -2329,6 +2473,53 @@ function renderAssets() {
       } catch (e) { toast('移除失败：' + e.message, 'err'); }
     };
   });
+}
+
+/* 待补版本：导入时只有范围约束（>=2.0）或变量版本的组件，补上精确版本才参与检测 */
+function renderPending() {
+  const sec = $('pendSec');
+  const box = $('pendBox');
+  const pend = project ? (assets || []).filter(a => !(a.version || '').trim()) : [];
+  if (!pend.length) { sec.classList.add('hidden'); box.innerHTML = ''; return; }
+  sec.classList.remove('hidden');
+  box.innerHTML =
+    '<div class="sh"><b>' + pend.length + ' 个组件没有精确版本</b></div>' +
+    '<div class="sl">' + pend.map(a => {
+      const hint = String(a.note || '').replace(/^待补版本：/, '') || a.raw || '未锁定';
+      return '<label class="si" style="cursor:default">' +
+        '<span class="nm" title="' + esc(a.raw || a.product) + '">' +
+          esc((a.vendor ? a.vendor + ' / ' : '') + a.product) + '</span>' +
+        '<input class="inp sm pend-in" data-id="' + esc(a.id) + '" placeholder="' + esc(hint) +
+          '" style="margin-left:auto;width:132px;flex:none">' +
+      '</label>';
+    }).join('') + '</div>' +
+    '<div class="sa">' +
+      '<button class="btn sm pri" id="pendGo" style="flex:1;justify-content:center">保存版本</button>' +
+    '</div>' +
+    '<div class="msg">这些依赖在清单里只有范围约束或版本是变量，判定中招必须用精确版本。' +
+      '填好点「保存版本」再检测；留空的不会参与检测。</div>';
+  $('pendGo').onclick = savePendingVersions;
+}
+
+async function savePendingVersions() {
+  if (!project) { toast('先选一个项目', 'err'); return; }
+  const inputs = Array.from(document.querySelectorAll('#pendBox .pend-in'));
+  const items = inputs
+    .map(el => ({asset_id: el.dataset.id, version: el.value.trim()}))
+    .filter(x => x.version);
+  if (!items.length) { toast('先填至少一个版本', 'err'); return; }
+  const btn = $('pendGo');
+  btn.disabled = true;
+  btn.textContent = '保存中…';
+  try {
+    const r = await apiPost('/assets/projects/' + project.id + '/items/version', {items: items});
+    await loadAssets(); renderAssets(); renderReport();
+    toast('已补 ' + (r.updated || 0) + ' 个版本，可以点「开始检测」', 'ok');
+  } catch (e) {
+    toast('保存失败：' + e.message, 'err');
+    btn.disabled = false;
+    btn.textContent = '保存版本';
+  }
 }
 
 /* 手动添加 */
@@ -2367,40 +2558,202 @@ $('fSubmit').onclick = async () => {
   } catch (e) { toast('添加失败：' + e.message, 'err'); }
 };
 
-/* 导入依赖文件 */
-$('btnImport').onclick = async () => {
+/* 导入依赖文件：单文件 / 多选 / 文件夹扫描共用一条链路 */
+const DEP_FILTERS = [
+  {name: '依赖清单', extensions: ['json', 'lock', 'xml', 'txt', 'mod', 'toml', 'yaml', 'yml']},
+  {name: '所有文件', extensions: ['*']}
+];
+let supFiles = [];       // 后端支持的文件名，扫描文件夹时透传给主进程
+let scanResult = null;   // 文件夹扫描结果
+
+function fmtSize(n) {
+  n = n || 0;
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(1) + ' MB';
+}
+
+/** 按钮进入「忙」状态，跑完恢复原文字 */
+async function withBusy(btn, label, fn) {
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = label;
+  try { return await fn(); } finally { btn.disabled = false; btn.textContent = old; }
+}
+
+/** 把每个文件的解析结果渲染到抽屉里。有需要用户注意的内容返回 true */
+function renderImportNotes(results) {
+  const box = $('impNote');
+  const rows = (results || []).filter(x => (x.errors || []).length || !(x.parsed > 0));
+  if (!rows.length) { box.classList.add('hidden'); box.innerHTML = ''; return false; }
+  box.classList.remove('hidden');
+  box.innerHTML =
+    '<div class="sh"><b>导入详情</b><span class="ln">' + rows.length + ' 个文件需要留意</span></div>' +
+    '<div class="msg">' + rows.map(x => {
+      const ok = x.parsed > 0;
+      return '<div style="margin-top:6px">' +
+        '<b>' + esc(x.filename) + '</b> ' +
+        '<span style="color:' + (ok ? 'var(--ink-4)' : 'var(--down)') + '">' +
+          (ok ? '解析到 ' + x.parsed + ' 条依赖' : '没解析出依赖') + '</span>' +
+        (x.errors || []).map(e => '<div style="margin-top:2px">· ' + esc(e) + '</div>').join('') +
+      '</div>';
+    }).join('') + '</div>';
+  return true;
+}
+
+/** 读本地文件 → 一次 POST 批量导入 → 刷新清单。返回后端结果，失败返回 null */
+async function importPaths(entries) {
+  if (!project) { toast('先选一个项目', 'err'); openDrawer(); return null; }
+  // entries: [{path, label}] 或纯路径字符串
+  const list = (entries || []).map(e => (
+    typeof e === 'string'
+      ? {path: e, label: e.split(/[\\/]/).pop()}
+      : e
+  )).filter(x => x && x.path);
+  if (!list.length) return null;
+
+  const fd = new FormData();
+  let readFail = 0;
+  for (const p of list) {
+    try {
+      const r = await window.secpilot.readFile(p.path);
+      const text = typeof r === 'string' ? r : r.text;
+      // 用相对路径当文件名：多个同名 requirements.txt 不会混，提示里也能看出目录
+      fd.append('files', new Blob([text], {type: 'application/octet-stream'}),
+        p.label || p.path.split(/[\\/]/).pop());
+    } catch (e) { readFail++; }
+  }
+  if (!fd.has('files')) { toast('读取文件失败', 'err'); return null; }
+
+  try {
+    const r = await api('/assets/projects/' + project.id + '/import-batch', {method: 'POST', body: fd});
+    await loadAssets(); renderAssets(); renderReport();
+    const results = r.results || [];
+    const failed = results.filter(x => !(x.parsed > 0));
+    const review = r.needs_review || [];
+    const pend = r.needs_version || [];
+    let msg = '导入 ' + (r.files || 0) + ' 个文件，新增 ' + (r.created || 0) + ' 项组件';
+    if (r.duplicates) msg += '（去重 ' + r.duplicates + ' 项）';
+    if (pend.length) msg += '，' + pend.length + ' 个组件待补版本';
+    if (review.length) msg += '，' + review.length + ' 项厂商待确认';
+    if (failed.length) msg += '，' + failed.length + ' 个文件没解析出依赖';
+    if (readFail) msg += '，' + readFail + ' 个文件读取失败';
+    // 有提示或有待补版本就留在抽屉里给用户看，别把抽屉关掉
+    r.hasNotes = renderImportNotes(results);
+    r.hasPending = pend.length > 0;
+    if (r.hasNotes || r.hasPending) msg += '，详见项目抽屉';
+    // 「0 条依赖」不是报错（文件可能只有注释），只有读取失败才算失败
+    toast(msg, 'ok');
+    return r;
+  } catch (e) {
+    toast('导入失败：' + e.message, 'err');
+    return null;
+  }
+}
+
+/* 右侧面板：单个依赖文件 */
+$('btnImport').onclick = () => withBusy($('btnImport'), '导入中…', async () => {
   if (!project) { toast('先选一个项目', 'err'); return; }
   if (!window.secpilot || !window.secpilot.pickFile) {
     toast('当前环境不支持文件选择', 'err'); return;
   }
   let path = null;
-  try {
-    path = await window.secpilot.pickFile([
-      {name: '依赖清单', extensions: ['json', 'lock', 'xml', 'txt', 'mod', 'toml', 'yaml', 'yml']},
-      {name: '所有文件', extensions: ['*']}
-    ]);
-  } catch (e) { toast('选择文件失败：' + e.message, 'err'); return; }
+  try { path = await window.secpilot.pickFile(DEP_FILTERS); }
+  catch (e) { toast('选择文件失败：' + e.message, 'err'); return; }
   if (!path) return;
-  const name = path.split(/[\\/]/).pop();
-  $('btnImport').disabled = true;
-  $('btnImport').textContent = '导入中…';
-  try {
-    const content = await window.secpilot.readFile(path);
-    const fd = new FormData();
-    const blob = new Blob([typeof content === 'string' ? content : new Uint8Array(content)],
-      {type: 'application/octet-stream'});
-    fd.append('file', blob, name);
-    const r = await api('/assets/projects/' + project.id + '/import', {method: 'POST', body: fd});
-    await loadAssets(); renderAssets(); renderReport();
-    const added = (r && (r.added != null ? r.added : (r.items || []).length)) || 0;
-    const review = (r && r.needs_review) || [];
-    toast('导入 ' + added + ' 项' + (review.length ? '，' + review.length + ' 项厂商待确认' : ''), 'ok');
-  } catch (e) {
-    toast('导入失败：' + e.message, 'err');
+  await importPaths([path]);
+});
+
+/* 抽屉：一次选多个依赖文件 */
+$('btnPickFiles').onclick = () => withBusy($('btnPickFiles'), '选择中…', async () => {
+  if (!project) { toast('先选一个项目', 'err'); return; }
+  if (!window.secpilot || !window.secpilot.pickFiles) {
+    toast('当前环境不支持文件选择', 'err'); return;
   }
-  $('btnImport').disabled = false;
-  $('btnImport').textContent = '导入依赖文件';
-};
+  let paths = [];
+  try { paths = await window.secpilot.pickFiles(DEP_FILTERS); }
+  catch (e) { toast('选择文件失败：' + e.message, 'err'); return; }
+  if (!paths || !paths.length) return;
+  const r = await importPaths(paths);
+  if (r && !r.hasNotes && !r.hasPending) closeDrawer();
+});
+
+/* 抽屉：选项目文件夹，自动扫描依赖清单 */
+$('btnScanFolder').onclick = () => withBusy($('btnScanFolder'), '扫描中…', async () => {
+  if (!project) { toast('先选一个项目', 'err'); return; }
+  if (!window.secpilot || !window.secpilot.pickFolder) {
+    toast('当前环境不支持文件夹选择', 'err'); return;
+  }
+  let dir = null;
+  try { dir = await window.secpilot.pickFolder(); }
+  catch (e) { toast('选择文件夹失败：' + e.message, 'err'); return; }
+  if (!dir) return;
+  try { scanResult = await window.secpilot.scanDepFiles(dir, supFiles); }
+  catch (e) { toast('扫描失败：' + e.message, 'err'); return; }
+  renderScan();
+});
+
+function renderScan() {
+  const box = $('scanBox');
+  if (!scanResult) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const files = scanResult.files || [];
+  box.classList.remove('hidden');
+
+  if (!files.length) {
+    box.innerHTML =
+      '<div class="sh"><b>没找到依赖清单</b>' +
+        '<span class="ln" title="' + esc(scanResult.root) + '">' + esc(scanResult.root) + '</span></div>' +
+      '<div class="msg">这个文件夹里没有 package-lock.json / yarn.lock / pom.xml / ' +
+        'requirements.txt / go.mod / composer.lock。' +
+        (scanResult.truncated ? '（目录太多，扫描已提前停止，可以改选更具体的子目录）' : '') + '</div>';
+    return;
+  }
+
+  box.innerHTML =
+    '<div class="sh"><b>找到 ' + files.length + ' 个依赖文件</b>' +
+      '<span class="ln" title="' + esc(scanResult.root) + '">' + esc(scanResult.root) + '</span></div>' +
+    '<div class="sl">' + files.map((f, i) =>
+      '<label class="si"><input type="checkbox" data-i="' + i + '" checked>' +
+        '<span class="nm" title="' + esc(f.rel) + '">' + esc(f.rel) + '</span>' +
+        '<span class="sz">' + fmtSize(f.size) + '</span></label>').join('') + '</div>' +
+    '<div class="sa">' +
+      '<button class="btn sm pri" id="scanGo" style="flex:1;justify-content:center">导入所选</button>' +
+      '<button class="btn sm" id="scanAll">全选</button>' +
+      '<button class="btn sm" id="scanCancel">取消</button>' +
+    '</div>' +
+    '<div class="msg">' +
+      (scanResult.truncated ? '文件或目录过多，扫描已提前停止。' : '') +
+      ((scanResult.skipped || []).length ? '已跳过 ' + scanResult.skipped.length + ' 个超过 8MB 的文件。' : '') +
+      '已自动忽略 node_modules / .git / vendor / dist 等目录。' +
+    '</div>';
+
+  const boxes = Array.from(box.querySelectorAll('.sl input'));
+  const updateGo = () => {
+    const n = boxes.filter(b => b.checked).length;
+    $('scanGo').textContent = n ? '导入所选 ' + n + ' 个文件' : '导入所选';
+    $('scanGo').disabled = !n;
+  };
+  boxes.forEach(b => { b.onchange = updateGo; });
+  updateGo();
+
+  $('scanAll').onclick = () => {
+    const allOn = boxes.every(b => b.checked);
+    boxes.forEach(b => { b.checked = !allOn; });
+    updateGo();
+  };
+  $('scanCancel').onclick = () => { scanResult = null; renderScan(); };
+  $('scanGo').onclick = async () => {
+    const picked = boxes.filter(b => b.checked).map(b => {
+      const f = files[Number(b.dataset.i)];
+      return {path: f.path, label: f.rel};   // rel 当文件名，提示里能看出是哪个目录
+    });
+    const r = await importPaths(picked);
+    if (r) {
+      scanResult = null; renderScan();
+      if (!r.hasNotes && !r.hasPending) closeDrawer();
+    }
+  };
+}
 
 /* ===================================================================
    查中招
@@ -2414,7 +2767,7 @@ async function runScan() {
     '<p>按 CPE 索引比对 ' + assets.length + ' 个组件的受影响版本</p></div>';
   try {
     report = await apiPost('/assets/projects/' + project.id + '/match?limit=500');
-    filter = 'all'; openCve = null;
+    filter = 'all'; openCve = null; susOpen = false;
     renderReport(); renderAssets();
     toast('命中 ' + (report.matched || 0) + ' 个 CVE', report.matched ? 'err' : 'ok');
   } catch (e) {
@@ -2464,10 +2817,13 @@ function renderReport() {
   }
 
   const all = report.findings || [];
+  const sus = report.suspected || [];
+  const susCount = report.suspected_count != null ? report.suspected_count : sus.length;
   const idx = report.index || {};
   $('repSub').textContent = '索引 ' + (idx.cve_count || 0).toLocaleString() + ' 个 CVE / ' +
     (idx.cpe_rows || 0).toLocaleString() + ' 条 CPE';
 
+  // Critical / High / KEV 只统计 findings（确认命中），suspected 不计入
   const cCrit = countBy(all, 'risk_level', 'critical');
   const cHigh = countBy(all, 'risk_level', 'high');
   const cKev = all.filter(f => f.in_kev).length;
@@ -2478,6 +2834,8 @@ function renderReport() {
       '</div><div class="sub">' + (unres ? unres + ' 项语料未收录' : '全部已匹配') + '</div></div>' +
     '<div class="stat"><div class="lb">命中 CVE</div><div class="vl">' + (report.matched || 0) +
       '</div><div class="sub">按风险分降序</div></div>' +
+    '<div class="stat w"><div class="lb">待确认</div><div class="vl">' + susCount +
+      '</div><div class="sub">版本未知 / 产品候选</div></div>' +
     '<div class="stat c"><div class="lb">Critical</div><div class="vl">' + cCrit +
       '</div><div class="sub">风险分 ≥ 85</div></div>' +
     '<div class="stat h"><div class="lb">High</div><div class="vl">' + cHigh +
@@ -2486,11 +2844,48 @@ function renderReport() {
       '</div><div class="sub">CISA 已知被利用</div></div>' +
   '</div>';
 
+  /* 待确认区块：suspected 为空整块不渲染；默认只画前 SUS_PAGE 条 */
+  const susHtml = () => {
+    if (!sus.length) return '';
+    const shownSus = susOpen ? sus : sus.slice(0, SUS_PAGE);
+    let h = '<div class="sus">' +
+      '<div class="sus-h"><div class="t">待确认<span class="n">' + susCount + '</span></div>' +
+      '<div class="d">版本未知 / 产品候选，需人工核对后才算命中</div></div>' +
+      '<div class="srow head"><div>CVE</div><div>级别</div><div>风险分</div>' +
+      '<div>组件 / CPE / 待确认原因</div></div>';
+    shownSus.forEach(s => {
+      h += '<div class="srow">' +
+        '<div class="sid">' + esc(s.cve_id) + '</div>' +
+        '<span class="slv">' + esc(s.severity || '—') + '</span>' +
+        '<div class="srisk">' + (s.risk_score != null ? Number(s.risk_score).toFixed(1) : '—') + '</div>' +
+        '<div class="sm">' +
+          '<div class="l1"><b>' + esc(s.asset_product || '—') + '@' + esc(s.asset_version || '—') +
+            '</b><i>→</i>' + esc((s.cpe_vendor || '?') + ':' + (s.cpe_product || '?')) + '</div>' +
+          '<div class="l2">' + esc(s.reason || '需人工确认') + '</div>' +
+        '</div>' +
+      '</div>';
+    });
+    if (sus.length > SUS_PAGE) {
+      h += '<div class="sus-more"><button class="btn sm" id="susMore">' +
+        (susOpen ? '收起，只看前 ' + SUS_PAGE + ' 条'
+                 : '展开全部 ' + sus.length + ' 条（还有 ' + (sus.length - SUS_PAGE) + ' 条）') +
+        '</button></div>';
+    }
+    return h + '</div>';
+  };
+
   if (!all.length) {
-    html += '<div class="empty-big"><h3>没有命中任何 CVE</h3>' +
-      '<p>' + (unres ? '有 ' + unres + ' 个组件在语料里查不到，请人工核对。<br>' : '') +
-      '其余组件在 NVD 语料里没有匹配到受影响版本。</p></div>';
+    // 空态：有待确认 ≠ 没有命中，两种文案不一样
+    html += '<div class="empty-big"><h3>' +
+      (sus.length ? '没有确认命中，有 ' + susCount + ' 条待人工确认' : '没有命中任何 CVE') +
+      '</h3><p>' + (unres ? '有 ' + unres + ' 个组件在语料里查不到，请人工核对。<br>' : '') +
+      (sus.length ? '下面的待确认清单需要人工核对版本后才能判定。'
+                  : '其余组件在 NVD 语料里没有匹配到受影响版本。') +
+      '</p></div>';
+    html += susHtml();
     box.innerHTML = html;
+    const sm = $('susMore');
+    if (sm) sm.onclick = () => { susOpen = !susOpen; renderReport(); };
     return;
   }
 
@@ -2516,10 +2911,11 @@ function renderReport() {
 
   html += '<div class="ftable">' +
     '<div class="frow head"><div>风险分</div><div>CVE</div><div>级别</div><div>CVSS</div>' +
-    '<div>EPSS</div><div>KEV</div><div>受影响组件</div><div>版本</div></div>';
+    '<div>EPSS</div><div>KEV</div><div>受影响组件</div><div>版本</div><div>判定</div></div>';
 
   shown.forEach(f => {
     const open = openCve === f.cve_id;
+    const mr = MR_LABEL[f.match_relation];
     html += '<div class="frow lv-' + f.risk_level + (open ? ' open' : '') + '" data-cve="' + esc(f.cve_id) + '">' +
       '<div class="risk"><span class="bar"></span><span class="n">' + Number(f.risk_score).toFixed(0) + '</span></div>' +
       '<div class="cve">' + esc(f.cve_id) + '</div>' +
@@ -2528,7 +2924,9 @@ function renderReport() {
       '<div class="mono">' + (f.epss_score != null ? Number(f.epss_score).toFixed(3) : '—') + '</div>' +
       '<span class="kev' + (f.in_kev ? '' : ' off') + '">' + (f.in_kev ? 'KEV' : '—') + '</span>' +
       '<div class="asset"><b>' + esc(f.asset_product) + '</b> ' + esc(f.asset_version || '') + '</div>' +
-      '<span class="rel ' + f.version_relation + '">' + (REL_LABEL[f.version_relation] || f.version_relation) + '</span>' +
+      '<span class="rel ' + (f.version_relation || 'off') + '">' +
+        (f.version_relation ? (REL_LABEL[f.version_relation] || f.version_relation) : '—') + '</span>' +
+      '<span class="mrel ' + (mr ? f.match_relation : 'off') + '">' + (mr || '—') + '</span>' +
     '</div>';
     if (open) {
       html += '<div class="fdetail"><div class="fdetail-in"><div>' +
@@ -2544,11 +2942,15 @@ function renderReport() {
           '<div><span>发布日期</span><b>' + esc(f.published_date || '—') + '</b></div>' +
           '<div><span>命中 CPE</span><b>' + esc(f.cpe_vendor + ':' + f.cpe_product) + '</b></div>' +
           '<div><span>CPE 版本</span><b>' + esc(f.cpe_version) + '</b></div>' +
-          '<div><span>版本关系</span><b>' + (REL_LABEL[f.version_relation] || f.version_relation) + '</b></div>' +
+          '<div><span>版本关系</span><b>' +
+            (f.version_relation ? (REL_LABEL[f.version_relation] || f.version_relation) : '—') + '</b></div>' +
+          '<div><span>判定依据</span><b>' + (mr || '—') + '</b></div>' +
         '</div></div></div>';
     }
   });
   html += '</div>';
+  // findings 之后、unresolved（右栏资产清单）之前
+  html += susHtml();
   box.innerHTML = html;
 
   box.querySelectorAll('.chip').forEach(el => {
@@ -2574,6 +2976,8 @@ function renderReport() {
       $('fq').focus();
     };
   });
+  const sm = $('susMore');
+  if (sm) sm.onclick = () => { susOpen = !susOpen; renderReport(); };
 }
 
 /* ===================================================================
@@ -2613,6 +3017,7 @@ async function loadSupportedFiles() {
     const r = await apiGet('/assets/supported-files');
     const list = (r && (r.filenames || r.files || r.supported)) || [];
     const arr = Array.isArray(list) ? list : [];
+    supFiles = arr.map(x => (typeof x === 'string' ? x : (x.name || x.filename || ''))).filter(Boolean);
     $('supfiles').innerHTML = arr.length
       ? arr.map(x => '<div>· ' + esc(typeof x === 'string' ? x : (x.name || x.filename || JSON.stringify(x))) + '</div>').join('')
       : 'package-lock.json · yarn.lock · pom.xml · requirements.txt · go.mod · composer.lock';
@@ -2665,17 +3070,21 @@ const SET_ICON = {
   sync: '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>',
   web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Z"/>',
   app: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
-  ui: '<path d="M4 6h16M4 12h16M4 18h10"/>'
+  ui: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  ragmode: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/><path d="M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>'
 };
 
 /** 本机界面分组：不属于后端 schema，保存时不会被写进 .env */
 const LOCAL_GROUPS = [
-  {key: 'ui', label: '界面', desc: '只影响本机显示，不会写入后端配置。', fields: []}
+  {key: 'ui', label: '界面', desc: '只影响本机显示，不会写入后端配置。', fields: []},
+  {key: 'ragmode', label: 'RAG', desc: '决定检索层在本机拉起还是连远程服务。只保存在本机，不写入后端 .env。', fields: []}
 ];
+const isLocalGroup = k => LOCAL_GROUPS.some(g => g.key === k);
 
 async function openSettings(tab) {
   $('setwrap').classList.remove('hidden');
   if (tab) setTab = tab;
+  loadRagCfg();
   try {
     if (!setSchema) setSchema = (await apiGet('/settings/schema')).groups;
     setValues = (await apiGet('/settings/values')).values;
@@ -2687,6 +3096,7 @@ async function openSettings(tab) {
     if (!setSchema.some(g => g.key === lg.key)) setSchema.unshift(lg);
   });
   setDirty = {};
+  if (setTab === 'ragmode') await loadRagStats();
   renderSetNav();
   renderSetMain();
   $('setInfo').textContent = '';
@@ -2697,9 +3107,9 @@ async function openSettings(tab) {
 function syncSetHeadSub() {
   const sub = $('setHeadSub');
   if (!sub) return;
-  sub.textContent = setTab === 'ui'
-    ? '只影响本机显示；改动即时生效，不需要重启'
-    : '写入 secpilot/.env；多数项需重启后端才完全生效';
+  if (setTab === 'ui') sub.textContent = '只影响本机显示；改动即时生效，不需要重启';
+  else if (setTab === 'ragmode') sub.textContent = '只保存在本机；改完点底部保存，重启客户端后生效';
+  else sub.textContent = '写入 secpilot/.env；多数项需重启后端才完全生效';
 }
 
 function closeSettings() {
@@ -2710,7 +3120,7 @@ function renderSetNav() {
   const nav = $('setNav');
   let html = '';
   (setSchema || []).forEach(g => {
-    const cnt = g.key === 'ui' ? '' : '<span class="n">' + g.fields.length + '</span>';
+    const cnt = isLocalGroup(g.key) ? '' : '<span class="n">' + g.fields.length + '</span>';
     html += '<button data-tab="' + g.key + '"' + (g.key === setTab ? ' class="on"' : '') + '>' +
       '<svg class="ico" viewBox="0 0 24 24">' + (SET_ICON[g.key] || '') + '</svg>' +
       esc(g.label) + cnt + '</button>';
@@ -2771,18 +3181,21 @@ function renderSetMain() {
   let html = '<h3>' + esc(g.label) + '</h3><p>' + esc(g.desc || '') + '</p>';
   if (g.key === 'sync') html += syncPanelHtml();
   if (g.key === 'ui') html += uiPanelHtml();
+  if (g.key === 'ragmode') html += ragPanelHtml();
   html += g.fields.map(fieldControl).join('');
   if (g.key === 'sync') {
     html += '<div class="set-note">增量更新只影响<b>中招判定</b>（走本地 CPE 索引）。' +
       '问答检索走 rag-core 的 Milvus，需要整文件重新 embedding，成本很高，' +
       '上面默认不勾选「写入检索层」。</div>';
-  } else if (g.key !== 'ui') {
+  } else if (!isLocalGroup(g.key)) {
     html += '<div class="set-note">配置写入 secpilot/.env。多数模块在启动时缓存了配置，' +
       '保存后需要重启主项目 API 才完全生效（顶栏右侧「后端在线」按钮可重新拉起）。</div>';
   }
   main.innerHTML = html;
 
   main.querySelectorAll('.fin, .sw2 input').forEach(el => {
+    // 本机面板的控件（rEmb / rMcpUrl 等）不进后端脏值
+    if (!el.id || !el.id.startsWith('f_')) return;
     const key = el.id.replace(/^f_/, '');
     const ev = el.type === 'checkbox' ? 'change' : 'input';
     el.addEventListener(ev, () => {
@@ -2817,6 +3230,7 @@ function renderSetMain() {
 
   if (g.key === 'sync') bindSyncPanel();
   if (g.key === 'ui') bindUiPanel();
+  if (g.key === 'ragmode') bindRagPanel();
 }
 
 /* ---------- 设置页 · 界面 ---------- */
@@ -2856,21 +3270,32 @@ function bindUiPanel() {
 }
 
 function updateSetInfo() {
-  const n = Object.keys(setDirty).length;
+  const n = Object.keys(setDirty).length + Object.keys(ragDirty).length;
   $('setInfo').textContent = n ? '有 ' + n + ' 项未保存' : '';
 }
 
 $('setSave').onclick = async () => {
-  if (!Object.keys(setDirty).length) { toast('没有改动'); return; }
+  const nLocal = Object.keys(ragDirty).length;
+  const nBack = Object.keys(setDirty).length;
+  if (!nLocal && !nBack) { toast('没有改动'); return; }
   $('setSave').disabled = true;
   try {
-    const r = await api('/settings/values', {
-      method: 'PUT', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({values: setDirty})
-    });
-    toast('已保存 ' + (r.updated || []).length + ' 项，重启后端后完全生效', 'ok');
-    setValues = (await apiGet('/settings/values')).values;
-    setDirty = {};
+    if (nLocal) {
+      saveRagCfg();
+      if (window.secpilot && window.secpilot.ragModeSet) {
+        await window.secpilot.ragModeSet(ragCfg.mode);
+      }
+      toast('RAG 配置已保存到本机', 'ok');
+    }
+    if (nBack) {
+      const r = await api('/settings/values', {
+        method: 'PUT', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({values: setDirty})
+      });
+      toast('已保存 ' + (r.updated || []).length + ' 项，重启后端后完全生效', 'ok');
+      setValues = (await apiGet('/settings/values')).values;
+      setDirty = {};
+    }
     renderSetMain();
     updateSetInfo();
   } catch (e) {
@@ -2880,6 +3305,8 @@ $('setSave').onclick = async () => {
 };
 $('setReload').onclick = async () => {
   setDirty = {};
+  loadRagCfg();
+  if (setTab === 'ragmode') await loadRagStats();
   setValues = (await apiGet('/settings/values')).values;
   renderSetMain();
   updateSetInfo();
@@ -2890,6 +3317,269 @@ $('setClose').onclick = closeSettings;
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('setwrap').classList.contains('hidden')) closeSettings();
 });
+
+/* ===================================================================
+   设置页 · RAG 双模式（只存本机）
+   =================================================================== */
+const RAG_KEY = 'secpilot.ragmode.v1';
+const RAG_DEF = {
+  mode: 'embedded',        // embedded | remote
+  emb: 'dashscope',        // dashscope | bge-m3
+  dashscopeKey: '',
+  mcpUrl: 'http://127.0.0.1:8765/mcp',
+  mcpToken: '',
+  mcpDb: 'secpilot_docs',
+};
+let ragCfg = Object.assign({}, RAG_DEF);
+let ragDirty = {};
+let ragStats = null;       // /documents/stats
+let ragSrc = null;         // /sync/sources
+let ragTask = null;        // /sync/tasks/{id}
+let ragTimer = null;
+let ragMcp = {st: 'idle', msg: ''};
+
+function loadRagCfg() {
+  try {
+    const raw = localStorage.getItem(RAG_KEY);
+    ragCfg = Object.assign({}, RAG_DEF, raw ? JSON.parse(raw) : {});
+  } catch (e) { ragCfg = Object.assign({}, RAG_DEF); }
+  ragDirty = {};
+}
+function saveRagCfg() {
+  ragCfg = Object.assign({}, ragCfg, ragDirty);
+  ragDirty = {};
+  localStorage.setItem(RAG_KEY, JSON.stringify(ragCfg));
+}
+const ragVal = k => (k in ragDirty ? ragDirty[k] : ragCfg[k]);
+
+async function loadRagStats() {
+  try { ragStats = await apiGet('/documents/stats'); } catch (e) { ragStats = null; }
+  try { ragSrc = await apiGet('/sync/sources'); } catch (e) { ragSrc = null; }
+}
+
+function fmtStamp(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return String(iso);
+  const p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+    ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+function ragProgress() {
+  if (!ragTask || !ragTask.steps || !ragTask.steps.length) return 0;
+  const done = ragTask.steps.filter(s => s.status === 'done').length;
+  const run = ragTask.steps.filter(s => s.status === 'running').length;
+  return Math.round((done + run * 0.5) / ragTask.steps.length * 100);
+}
+function ragStepsHtml() {
+  if (!ragTask || !ragTask.steps) return '';
+  const label = {pending: '等待', running: '进行中', done: '完成', failed: '失败'};
+  return ragTask.steps.map(s => (
+    '<div class="sync-step ' + s.status + '"><span class="dot"></span>' +
+    '<span>' + esc(s.name) + ' · ' + (label[s.status] || s.status) + '</span>' +
+    '<span class="ms">' + esc(s.finished_at ? s.finished_at.slice(11) : '') + '</span></div>'
+  )).join('');
+}
+
+function ragEmbeddedHtml() {
+  const s = ragStats || {};
+  const ix = (ragSrc && ragSrc.index) || {};
+  const emb = ragVal('emb');
+  const opts = [
+    ['dashscope', '云端 · DashScope text-embedding-v4'],
+    ['bge-m3', '本地 · bge-m3（离线）'],
+  ].map(o => '<option value="' + o[0] + '"' + (o[0] === emb ? ' selected' : '') + '>' +
+    o[1] + '</option>').join('');
+  const st = ragTask ? ragTask.status : '';
+  const badge = st === 'running' ? '<span class="badge run">进行中</span>'
+    : st === 'done' ? '<span class="badge ok">已完成</span>'
+    : st === 'failed' ? '<span class="badge err">失败</span>'
+    : '<span class="badge">就绪</span>';
+  const rows = (s.row_count != null ? Number(s.row_count).toLocaleString() : '—') +
+    (ix.cve_count ? ' <small style="font-weight:400;color:var(--ink-5)">/ CVE ' +
+      Number(ix.cve_count).toLocaleString() + '</small>' : '');
+  return '<div class="rcard">' +
+    '<div class="rcard-h"><b>向量库</b><span class="sub">本机自动管理，不用填地址</span>' + badge + '</div>' +
+    '<div class="rkv">' +
+      '<div><span>Milvus 库</span><b class="mono" title="' + esc(s.milvus_uri || '') + '">' +
+        esc(s.milvus_uri || '—') + '</b></div>' +
+      '<div><span>语料条数</span><b>' + rows + '</b></div>' +
+      '<div><span>最后同步</span><b>' + esc(fmtStamp(ix.built_at)) + '</b></div>' +
+    '</div>' +
+    '<div class="rbar"><i id="rbarFill" style="width:' + ragProgress() + '%"></i></div>' +
+    '<div class="rsteps" id="rsteps">' + ragStepsHtml() + '</div>' +
+    '<div class="ract">' +
+      '<button class="btn sm pri" id="rSync"' + (st === 'running' ? ' disabled' : '') + '>一键下载 / 更新语料</button>' +
+      '<button class="btn sm" id="rIndex">重建索引</button>' +
+    '</div>' +
+  '</div>' +
+  '<div class="rcard">' +
+    '<div class="rcard-h"><b>Embedding 模型</b><span class="sub">必须和语料向量同模型</span></div>' +
+    '<div class="frow2" style="border:0;padding:0">' +
+      '<div class="lb">模型<small>embedding</small></div>' +
+      '<div class="ctl"><select class="fin" id="rEmb">' + opts + '</select>' +
+        (emb === 'dashscope'
+          ? '<div class="sec-in" style="margin-top:10px">' +
+              '<input class="fin" id="rDsKey" type="password" value="" placeholder="' +
+                (ragCfg.dashscopeKey ? '已配置，留空不改' : '填 DashScope API Key') + '">' +
+              '<button class="btn sm" id="rDsReveal">显示</button></div>' +
+            '<div class="hint">云端调用，需要联网。Key 只存在本机，不会写进后端 .env。</div>'
+          : '<div class="hint">首次使用会自动下载模型（约 2.3 GB），下载期间显示进度；之后完全离线可用。</div>') +
+      '</div>' +
+    '</div>' +
+    '<div id="rEmbConfirm"></div>' +
+  '</div>';
+}
+
+function ragRemoteHtml() {
+  const st = ragMcp.st;
+  const badge = st === 'ok' ? '<span class="badge ok">连接正常 · ' + esc(ragMcp.msg) + '</span>'
+    : st === 'err' ? '<span class="badge err">连接失败 · ' + esc(ragMcp.msg) + '</span>'
+    : st === 'run' ? '<span class="badge run">测试中…</span>'
+    : '<span class="badge">未测试</span>';
+  return '<div class="rcard">' +
+    '<div class="rcard-h"><b>远程 MCP 服务</b><span class="sub">rag-core 跑在别的机器上</span>' + badge + '</div>' +
+    '<div class="frow2" style="border:0;padding:0">' +
+      '<div class="lb">服务地址<small>MCP URL</small></div>' +
+      '<div class="ctl"><div class="sec-in">' +
+        '<input class="fin" id="rMcpUrl" value="' + esc(ragVal('mcpUrl')) + '" placeholder="http://host:8765/mcp">' +
+        '<button class="btn sm" id="rMcpTest"' + (st === 'run' ? ' disabled' : '') + '>测试连接</button>' +
+      '</div><div class="hint">客户端直接连这个地址，不再在本机拉起 rag-core。</div></div>' +
+    '</div>' +
+    '<details class="rfold"><summary>高级选项</summary><div class="in">' +
+      '<div class="frow2" style="border:0;padding:0">' +
+        '<div class="lb">Token<small>可选</small></div>' +
+        '<div class="ctl"><input class="fin" id="rMcpToken" type="password" value="" placeholder="' +
+          (ragCfg.mcpToken ? '已配置，留空不改' : '无鉴权可留空') + '"></div></div>' +
+      '<div class="frow2" style="border:0;padding:0">' +
+        '<div class="lb">集合名<small>db_name</small></div>' +
+        '<div class="ctl"><input class="fin" id="rMcpDb" value="' + esc(ragVal('mcpDb')) + '"></div></div>' +
+    '</div></details>' +
+  '</div>';
+}
+
+function ragPanelHtml() {
+  const mode = ragVal('mode');
+  const seg = [['embedded', '嵌入式（本机）'], ['remote', '远程服务']].map(o =>
+    '<button data-rm="' + o[0] + '"' + (o[0] === mode ? ' class="on"' : '') + '>' + o[1] + '</button>'
+  ).join('');
+  return '<div class="rmode-seg" id="rmodeSeg">' + seg + '</div>' +
+    (mode === 'remote' ? ragRemoteHtml() : ragEmbeddedHtml());
+}
+
+function bindRagPanel() {
+  const seg = $('rmodeSeg');
+  if (seg) seg.querySelectorAll('button').forEach(b => {
+    b.onclick = () => {
+      if (b.dataset.rm === ragVal('mode')) return;
+      ragDirty.mode = b.dataset.rm;
+      ragMcp = {st: 'idle', msg: ''};
+      renderSetMain();
+      updateSetInfo();
+    };
+  });
+
+  /* 语料下载 / 更新 */
+  const sy = $('rSync');
+  if (sy) sy.onclick = async () => {
+    sy.disabled = true;
+    try {
+      ragTask = await apiPost('/sync/run', {source: 'nvd', mode: 'incremental', with_ingest: true});
+      toast('语料更新已启动', 'ok');
+      pollRag();
+    } catch (e) { toast('启动失败：' + e.message, 'err'); sy.disabled = false; }
+  };
+
+  /* 重建索引 */
+  const ix = $('rIndex');
+  if (ix) ix.onclick = async () => {
+    ix.disabled = true; ix.textContent = '重建中…';
+    try {
+      await apiPost('/assets/index/build', {});
+      toast('索引已重建', 'ok');
+      await loadRagStats();
+      if ($('rmodeSeg')) renderSetMain();
+    } catch (e) { toast('重建失败：' + e.message, 'err'); }
+    ix.disabled = false; ix.textContent = '重建索引';
+  };
+
+  /* Embedding 切换：必须确认 */
+  const emb = $('rEmb');
+  if (emb) emb.onchange = () => {
+    const next = emb.value;
+    if (next === ragCfg.emb) { $('rEmbConfirm').innerHTML = ''; return; }
+    // 先按新值重绘面板（Key 输入框跟着换），再叠确认条；取消则回退
+    ragDirty.emb = next;
+    renderSetMain();
+    updateSetInfo();
+    $('rEmbConfirm').innerHTML = '<div class="rconfirm">需与语料向量同模型，切换后将<b>重新灌库</b>。' +
+      '已经入库的向量不能混用，确认后保存并重启客户端生效。' +
+      '<div class="act"><button class="btn sm pri" id="rEmbYes">确认切换</button>' +
+      '<button class="btn sm" id="rEmbNo">取消</button></div></div>';
+    $('rEmbYes').onclick = () => {
+      $('rEmbConfirm').innerHTML = '';
+      toast('已标记切换，点底部「保存改动」后生效');
+    };
+    $('rEmbNo').onclick = () => {
+      delete ragDirty.emb;
+      $('rEmbConfirm').innerHTML = '';
+      renderSetMain();
+      updateSetInfo();
+    };
+  };
+  const ds = $('rDsKey');
+  if (ds) ds.oninput = () => { ragDirty.dashscopeKey = ds.value; updateSetInfo(); };
+  const rv = $('rDsReveal');
+  if (rv) rv.onclick = () => {
+    const i = $('rDsKey');
+    i.type = i.type === 'password' ? 'text' : 'password';
+    rv.textContent = i.type === 'password' ? '显示' : '隐藏';
+  };
+
+  /* 远程 MCP */
+  const u = $('rMcpUrl');
+  if (u) u.oninput = () => {
+    ragDirty.mcpUrl = u.value;
+    if (ragMcp.st !== 'idle') { ragMcp = {st: 'idle', msg: ''}; }
+    updateSetInfo();
+  };
+  const t = $('rMcpTest');
+  if (t) t.onclick = async () => {
+    const url = (u ? u.value : ragVal('mcpUrl')).trim();
+    if (!url) { toast('先填服务地址', 'err'); return; }
+    if (!window.secpilot || !window.secpilot.mcpTest) { toast('主进程不支持测试接口', 'err'); return; }
+    ragMcp = {st: 'run', msg: ''};
+    renderSetMain();
+    const r = await window.secpilot.mcpTest(url);
+    ragMcp = r.ok
+      ? {st: 'ok', msg: (r.ms || 0) + 'ms' + (r.server ? ' · ' + r.server : '')}
+      : {st: 'err', msg: r.error || '未知错误'};
+    if ($('rmodeSeg')) renderSetMain();
+  };
+  const tk = $('rMcpToken');
+  if (tk) tk.oninput = () => { ragDirty.mcpToken = tk.value; updateSetInfo(); };
+  const db = $('rMcpDb');
+  if (db) db.oninput = () => { ragDirty.mcpDb = db.value; updateSetInfo(); };
+}
+
+function pollRag() {
+  clearTimeout(ragTimer);
+  ragTimer = setTimeout(async () => {
+    if (!ragTask) return;
+    try {
+      ragTask = await apiGet('/sync/tasks/' + ragTask.id);
+      const steps = $('rsteps'), fill = $('rbarFill');
+      if (steps) steps.innerHTML = ragStepsHtml();
+      if (fill) fill.style.width = ragProgress() + '%';
+      if (ragTask.status === 'running') { pollRag(); return; }
+      const ok = ragTask.status === 'done';
+      toast(ok ? '语料更新完成' : '语料更新失败：' + (ragTask.message || ''), ok ? 'ok' : 'err');
+      await loadRagStats();
+      if ($('rmodeSeg')) renderSetMain();
+    } catch (e) { /* 下一轮再试 */ }
+  }, 1500);
+}
 
 /* ===================================================================
    增量更新
@@ -2997,6 +3687,11 @@ async function resolveApi() {
 }
 async function boot() {
   await resolveApi();
+  // RAG 模式：启动即同步给主进程，决定本机要不要拉起 rag-core
+  loadRagCfg();
+  if (window.secpilot && window.secpilot.ragModeSet) {
+    window.secpilot.ragModeSet(ragCfg.mode).catch(() => {});
+  }
   // 界面偏好：外观主题 + 正文宽度档位
   loadTheme();
   applyTheme();
@@ -3026,6 +3721,7 @@ async function boot() {
   if (hash === 'match' && project && assets.length) runScan();
   if (hash === 'settings') openSettings();
   if (hash === 'settingsui') openSettings('ui');
+  if (hash === 'settingsrag') openSettings('ragmode');
   if (hash === 'askdemo') {
     $('fq').value = 'CVE-2021-44228 的 CVSS 评分、严重级别是什么？是否被列入 CISA KEV？';
     send();

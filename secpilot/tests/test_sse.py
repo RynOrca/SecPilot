@@ -137,7 +137,7 @@ class RetryDegradeStubGraph:
     """第一次生成幻觉 -> 校验失败 -> 重试仍幻觉 -> 降级。"""
 
     async def astream_events(self, inputs, config=None, version=None):
-        for attempt, text in enumerate(("编造 CVE-9999-99999", "仍然编造 CVE-9999-99999")):
+        for text in ("编造 CVE-9999-99999", "仍然编造 CVE-9999-99999"):
             yield {"event": "on_chain_start", "name": "generate", "metadata": {}}
             yield _token(text)
             yield {
@@ -173,7 +173,55 @@ class RetryDegradeStubGraph:
         }
 
 
-def test_retry_and_degrade_emit_reset_tokens(monkeypatch):
+class RetryRecoverStubGraph:
+    """第一次生成幻觉 -> 校验失败 -> 重试通过，最终答案是第二次生成。"""
+
+    GOOD = "这是修正后的权威答案 [来源: CVE-2024-3094]，包含足够长度以便验证切片与 reset 行为。"
+
+    async def astream_events(self, inputs, config=None, version=None):
+        for text, valid in (
+            ("编造 CVE-9999-99999", False),
+            (self.GOOD, True),
+        ):
+            yield {"event": "on_chain_start", "name": "generate", "metadata": {}}
+            yield _token(text)
+            yield {
+                "event": "on_chain_end",
+                "name": "generate",
+                "data": {"output": {"generation": text, "sources": [SOURCE]}},
+            }
+            yield {"event": "on_chain_start", "name": "validate_citations", "metadata": {}}
+            yield {
+                "event": "on_chain_end",
+                "name": "validate_citations",
+                "data": {
+                    "output": {
+                        "citation_valid": valid,
+                        "hallucinated_ids": [] if valid else ["CVE-9999-99999"],
+                        "sources": [SOURCE],
+                    }
+                },
+            }
+
+
+def _tokens(events: list[tuple[str, dict]]) -> list[dict]:
+    return [data for name, data in events if name == "token"]
+
+
+def _assert_single_final_reset(events: list[tuple[str, dict]], expected: str) -> None:
+    """最终答案只 reset 一次，且 token 拼接与 expected 逐字一致。"""
+    tokens = _tokens(events)
+    assert tokens, "至少应有一个 token 事件"
+    resets = [index for index, data in enumerate(tokens) if data["reset"]]
+    assert resets == [0], f"只允许首个 token 触发一次 reset，实际 {resets}"
+    assert all(data["delta"] for data in tokens), "不允许空 delta 的 reset"
+    assert "".join(data["delta"] for data in tokens) == expected
+    # 除最后一片外，每片 24~40 字
+    for data in tokens[:-1]:
+        assert 24 <= len(data["delta"]) <= 40, len(data["delta"])
+
+
+def test_retry_and_degrade_reset_only_once(monkeypatch):
     monkeypatch.setattr(chat_module, "get_graph", lambda: RetryDegradeStubGraph())
 
     async def scenario():
@@ -191,13 +239,18 @@ def test_retry_and_degrade_emit_reset_tokens(monkeypatch):
         return body
 
     events = parse_events(asyncio.run(scenario()))
-    tokens = [data for name, data in events if name == "token"]
 
-    # 第 1 次生成 -> 重试前清空（reset=True, delta=""）-> 第 2 次生成 -> 降级覆盖
-    assert tokens[0] == {"delta": "编造 CVE-9999-99999", "reset": False}
-    assert tokens[1] == {"delta": "", "reset": True}
-    assert tokens[2] == {"delta": "仍然编造 CVE-9999-99999", "reset": False}
-    assert tokens[3] == {"delta": DEGRADED, "reset": True}
+    # 两次 generate 都只发 node_start / node_end / generation_attempt，不发中间 reset
+    attempts = [data["attempt"] for name, data in events if name == "generation_attempt"]
+    assert attempts == [1, 2]
+
+    # 最终答案只 reset 一次，拼接等于降级答案
+    _assert_single_final_reset(events, DEGRADED)
+
+    # 所有 token 都必须出现在最后一个 node_end 之后（中间过程零输出）
+    last_node_end = max(index for index, (name, _) in enumerate(events) if name == "node_end")
+    first_token = min(index for index, (name, _) in enumerate(events) if name == "token")
+    assert first_token > last_node_end
 
     citation = next(data for name, data in events if name == "citation")
     assert citation["valid"] is False
@@ -208,6 +261,34 @@ def test_retry_and_degrade_emit_reset_tokens(monkeypatch):
     assert done["answer"] == DEGRADED
     assert done["degraded"] is True
     assert done["citation_valid"] is False
+
+
+def test_retry_recover_reset_only_once(monkeypatch):
+    monkeypatch.setattr(chat_module, "get_graph", lambda: RetryRecoverStubGraph())
+
+    async def scenario():
+        app = create_app()
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            async with client.stream(
+                "POST",
+                "/chat/stream",
+                json={"chat_id": "t3", "query": "CVE-2024-3094 是什么"},
+            ) as response:
+                body = ""
+                async for chunk in response.aiter_text():
+                    body += chunk
+        return body
+
+    events = parse_events(asyncio.run(scenario()))
+    _assert_single_final_reset(events, RetryRecoverStubGraph.GOOD)
+    attempts = [data["attempt"] for name, data in events if name == "generation_attempt"]
+    assert attempts == [1, 2]
+    assert all("编造" not in data["delta"] for data in _tokens(events))
+
+    done = next(data for name, data in events if name == "done")
+    assert done["answer"] == RetryRecoverStubGraph.GOOD
+    assert "".join(data["delta"] for data in _tokens(events)) == done["answer"]
 
 
 def test_chat_stream_emits_full_contract(monkeypatch):
@@ -242,11 +323,10 @@ def test_chat_stream_emits_full_contract(monkeypatch):
     assert tool_payload["arguments"]["cve_id"] == "CVE-2024-3094"
     assert tool_payload["ok"] is True
 
-    tokens = [data for name, data in events if name == "token"]
-    # 流式只收到部分 token，节点输出的 generation 才是权威答案 -> 发 reset 覆盖
-    assert tokens[0] == {"delta": "xz ", "reset": False}
-    assert tokens[-1] == {"delta": "xz 后门 [来源: CVE-2024-3094]", "reset": True}
-    assert all("不应出现" not in data["delta"] for data in tokens)
+    # 模型流式 token 不再实时下发；最终答案只 reset 一次后切片发送
+    answer = "xz 后门 [来源: CVE-2024-3094]"
+    _assert_single_final_reset(events, answer)
+    assert all("不应出现" not in data["delta"] for data in _tokens(events))
 
     citation = next(data for name, data in events if name == "citation")
     assert citation["valid"] is True
@@ -259,3 +339,4 @@ def test_chat_stream_emits_full_contract(monkeypatch):
     assert done["citation_valid"] is True
     assert done["degraded"] is False
     assert done["sources"][0]["identifier"] == "CVE-2024-3094"
+    assert done["answer"] == "".join(data["delta"] for data in _tokens(events))

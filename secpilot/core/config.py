@@ -162,7 +162,10 @@ class Settings(BaseSettings):
     # ----------------------------------------------------------------- 同步
     nvd_base_url: str = "https://services.nvd.nist.gov/rest/json/cves/2.0"
     nvd_api_key: SecretStr | None = None
-    nvd_cvss_min: float = 7.0
+    # 默认 0.0：CPE 区间匹配需要完整语料，CVSS 过滤会把「无 CVSS」的
+    # 老 CVE / 拒收记录一起丢掉，导致 Flask/PyYAML 这类老漏洞漏检。
+    # 无 CVSS 的记录保留 cvss_score=None（nullable），不写 0.0 冒充真实分数。
+    nvd_cvss_min: float = 0.0
     nvd_years_back: int = 3
     nvd_rate_limit_seconds: float = 6.0
     nvd_page_size: int = 2000
@@ -194,6 +197,17 @@ class Settings(BaseSettings):
     # 检索层统一到 secpilot-rag-core：主项目只做 MCP 客户端，不再启动自己的服务
     mcp_url: str = "http://127.0.0.1:8765/mcp"
     mcp_timeout: float = 30.0
+    # ------------------------------------------------------- RAG 部署模式
+    # remote：连接外部 rag-core（现状，WSL/docker Milvus 或用户自建服务）。
+    # embedded：本机自动拉起 rag-core 子进程，后端为 Milvus Lite 本地库，
+    # 新用户零配置；rag_core_root 指向 secpilot-rag-core 仓库/打包目录。
+    rag_mode: Literal["remote", "embedded"] = "remote"
+    rag_core_root: str = ""
+    rag_core_python: str = ""  # 留空 = <root>/.venv 下的解释器
+    rag_embedded_milvus_uri: str = ""  # 留空 = LOCALAPPDATA/secpilot-rag/milvus.db
+    rag_embedded_milvus_uri_bgem3: str = ""  # 留空 = LOCALAPPDATA/secpilot-rag/milvus_bgem3.db
+    rag_embedding: Literal["dashscope", "bge-m3"] = "dashscope"
+    rag_core_startup_timeout: float = 240.0
     # 仅用于文档/脚本中引用 rag-core 的启动参数，主项目不再监听这些端口
     mcp_server_name: str = "secpilot-retrieval"
     mcp_host: str = "127.0.0.1"

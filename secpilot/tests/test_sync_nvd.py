@@ -116,3 +116,100 @@ def test_sync_metadata_has_filterable_timestamps(captured):
     assert metadata["last_modified_ts"] > 0
     assert metadata["synced_at"]
     assert metadata["synced_ts"] > 0
+
+
+def test_extract_affected_cpes_keeps_range_fields():
+    cve = {
+        "configurations": [
+            {
+                "nodes": [
+                    {
+                        "cpeMatch": [
+                            {
+                                "vulnerable": True,
+                                "criteria": "cpe:2.3:a:palletsprojects:flask:*:*:*:*:*:*:*:*",
+                                "versionStartIncluding": "0.10",
+                                "versionEndExcluding": "1.0",
+                            },
+                            {
+                                "vulnerable": False,
+                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                            },
+                        ],
+                        "children": [
+                            {
+                                "cpeMatch": [
+                                    {
+                                        "vulnerable": True,
+                                        "criteria": "cpe:2.3:a:palletsprojects:flask:1.0:*:*:*:*:*:*:*",
+                                    }
+                                ]
+                            }
+                        ],
+                    }
+                ]
+            }
+        ]
+    }
+
+    affected = nvd.extract_affected_cpes(cve)
+    assert len(affected) == 3
+    assert affected[0] == {
+        "criteria": "cpe:2.3:a:palletsprojects:flask:*:*:*:*:*:*:*:*",
+        "vulnerable": True,
+        "versionStartIncluding": "0.10",
+        "versionEndExcluding": "1.0",
+    }
+    assert affected[1]["vulnerable"] is False
+    assert "versionEndExcluding" not in affected[1]
+    # 旧字段保持 string 列表，顺序与去重规则不变
+    assert nvd.extract_products(cve) == [
+        "cpe:2.3:a:palletsprojects:flask:*:*:*:*:*:*:*:*",
+        "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+        "cpe:2.3:a:palletsprojects:flask:1.0:*:*:*:*:*:*:*",
+    ]
+
+
+def test_document_keeps_affected_cpes_and_nullable_cvss():
+    settings = get_settings().model_copy(update={"nvd_cvss_min": 0.0})
+    item = make_item(0)
+    cve = item["cve"]
+    cve.pop("metrics")  # 无 CVSS：默认 0.0 时必须保留为 None
+    cve["configurations"] = [
+        {
+            "nodes": [
+                {
+                    "cpeMatch": [
+                        {
+                            "vulnerable": True,
+                            "criteria": "cpe:2.3:a:palletsprojects:flask:*:*:*:*:*:*:*:*",
+                            "versionEndExcluding": "1.0",
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+
+    document = nvd.build_nvd_document(item, settings, {})
+    assert document is not None
+    assert document.metadata["cvss_score"] is None
+    assert document.metadata["affected_products"] == [
+        "cpe:2.3:a:palletsprojects:flask:*:*:*:*:*:*:*:*"
+    ]
+    assert document.metadata["affected_cpes"] == [
+        {
+            "criteria": "cpe:2.3:a:palletsprojects:flask:*:*:*:*:*:*:*:*",
+            "vulnerable": True,
+            "versionEndExcluding": "1.0",
+        }
+    ]
+
+
+def test_parse_start_date():
+    assert nvd.parse_start_date("2024-01-01") == datetime(2024, 1, 1, tzinfo=timezone.utc)
+    assert nvd.parse_start_date("2024-01-01T08:00:00+08:00") == datetime(
+        2024, 1, 1, tzinfo=timezone.utc
+    )
+    with pytest.raises(ValueError):
+        nvd.parse_start_date("not-a-date")

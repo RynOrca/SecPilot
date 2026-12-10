@@ -17,6 +17,7 @@ class GraphState(TypedDict, total=False):
     question: str
     transform_count: int
     generation: str
+    generation_truncated: bool
     documents: list[Document] | Document
 
     # ---- 多轮追问历史（08 任务书）----
@@ -43,6 +44,7 @@ class GraphState(TypedDict, total=False):
     raw_hallucinated_ids: list[str]
     raw_invalid_markers: list[str]
     field_conflict: list[dict[str, Any]]
+    field_warning: list[dict[str, Any]]
     citation_coverage: float
     citation_coverage_counts: dict[str, int]
     degraded: bool

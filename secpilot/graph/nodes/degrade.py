@@ -19,15 +19,16 @@ def degrade(state: GraphState) -> dict:
         state = {**state, "sources": build_sources(as_document_list(state.get("documents")))}
     sources = state.get("sources") or []
 
-    lines = ["根据现有资料无法确切回答，以下是相关原文："]
+    remaining = cleaned.strip()
+    if remaining:
+        # 已有答案时先交付答案，再说明校验状态；不能再以“无法回答”开头，
+        # 也不能在根本没有坏编号时声称“已剔除编号”。
+        lines = [remaining, "\n引用校验未完全通过，以下原文供核对。"]
+    else:
+        lines = ["根据现有资料无法确切回答，以下是相关原文："]
     for source in sources[:3]:
         lines.append(f"- [来源: {source.get('identifier')}] {source.get('snippet', '')}")
 
-    remaining = cleaned.strip()
-    if remaining:
-        lines.append(
-            "\n修正后的回答（已剔除知识库中不存在的编号）：\n" + remaining
-        )
     if bad_ids:
         # 只报数量，不回显编号本身：回显等于把幻觉编号又写回最终答案。
         unique_bad = sorted(set(bad_ids))

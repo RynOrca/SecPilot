@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import json
+import os
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -197,23 +198,33 @@ def load_kev_index(settings: Settings | None = None) -> dict[str, dict[str, Any]
 class JsonlExporter:
     """把 Document / 结构化记录写成 rag-core 可导入的 JSONL。
 
-    每次进程运行对同一个 source_type 只打开一次文件，且以 ``w`` 模式创建，
-    因此一次 sync 运行产出的是干净快照；跨进程（sync_all 的不同数据源）互不覆盖。
+    同一个 exporter 实例对同一个 source_type 只打开一次文件；一次 sync 进程
+    必须复用同一个实例，否则每页都会以 ``w`` 模式覆盖前文。
 
-    行格式与 ``secpilot-rag-core/scripts/ingest_security_jsonl.py`` 对齐：
-        {"page_content": "...", "metadata": {...}}
+    - ``append=False``：写 ``<name>.jsonl.tmp``，``commit()`` 时原子替换目标文件；
+      同步失败调用 ``close()`` 只删临时文件，旧语料保持不变。
+    - ``append=True``：直接追加到目标文件，用于增量同步。
     """
 
-    def __init__(self, directory: str | Path) -> None:
+    def __init__(self, directory: str | Path, *, append: bool = False) -> None:
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
+        self.append = append
         self._handles: dict[str, Any] = {}
+        self._pending: dict[str, tuple[Path, Path]] = {}
+        self._seen: set[str] = set()
         self.counts: dict[str, int] = {}
 
     def _handle(self, source_type: str) -> Any:
         handle = self._handles.get(source_type)
         if handle is None:
-            handle = (self.directory / f"{source_type}.jsonl").open("w", encoding="utf-8")
+            target = self.directory / f"{source_type}.jsonl"
+            if self.append:
+                handle = target.open("a", encoding="utf-8")
+            else:
+                temp = target.with_name(target.name + ".tmp")
+                handle = temp.open("w", encoding="utf-8")
+                self._pending[source_type] = (temp, target)
             self._handles[source_type] = handle
         return handle
 
@@ -222,6 +233,12 @@ class JsonlExporter:
         source_type = str(metadata.get("source_type") or "internal")
         if not content:
             return False
+        # 同一轮里窗口重试会重放已写过的文档，按 doc_key 去重，避免 JSONL 膨胀。
+        doc_key = str(metadata.get("doc_key") or "").strip()
+        if doc_key:
+            if doc_key in self._seen:
+                return False
+            self._seen.add(doc_key)
         handle = self._handle(source_type)
         handle.write(
             json.dumps(
@@ -234,10 +251,31 @@ class JsonlExporter:
         self.counts[source_type] = self.counts.get(source_type, 0) + 1
         return True
 
-    def close(self) -> None:
+    def flush(self) -> None:
+        for handle in self._handles.values():
+            handle.flush()
+
+    def commit(self) -> None:
+        """落盘：全量快照原子替换目标文件；追加模式只 flush。"""
+        self.flush()
         for handle in self._handles.values():
             handle.close()
         self._handles.clear()
+        for temp, target in self._pending.values():
+            os.replace(temp, target)
+        self._pending.clear()
+
+    def close(self) -> None:
+        """放弃未提交的临时文件并关闭句柄。"""
+        for handle in self._handles.values():
+            handle.close()
+        self._handles.clear()
+        for temp, _target in self._pending.values():
+            try:
+                temp.unlink()
+            except FileNotFoundError:
+                pass
+        self._pending.clear()
 
     def __enter__(self) -> "JsonlExporter":
         return self
@@ -246,13 +284,31 @@ class JsonlExporter:
         self.close()
 
 
-def export_documents(documents: Iterable[Document], directory: str | Path, label: str = "sync") -> int:
-    """把 Document 按 source_type 导出为 JSONL，返回条数。"""
+def export_documents(
+    documents: Iterable[Document],
+    directory: str | Path,
+    label: str = "sync",
+    *,
+    exporter: JsonlExporter | None = None,
+) -> int:
+    """把 Document 按 source_type 导出为 JSONL，返回条数。
+
+    传入 ``exporter`` 时复用它（跨页/跨窗口不覆盖）；否则创建一次性实例并提交。
+    """
     exported = 0
-    with JsonlExporter(directory) as exporter:
+    own = exporter is None
+    active = exporter or JsonlExporter(directory)
+    try:
         for document in documents:
-            if exporter.write(document.page_content, dict(document.metadata or {})):
+            if active.write(document.page_content, dict(document.metadata or {})):
                 exported += 1
+        active.flush()
+        if own:
+            active.commit()
+    finally:
+        # 共享 exporter 由调用方统一 commit/close，这里绝不能 close（会删临时文件）。
+        if own:
+            active.close()
     log.info("{} 导出完成: {} 条 -> {}", label, exported, Path(directory))
     return exported
 
@@ -293,11 +349,12 @@ def ingest(
     batch_size: int | None = None,
     skip_existing: bool = True,
     label: str = "sync",
+    exporter: JsonlExporter | None = None,
 ) -> dict[str, int]:
     """写入或导出 Document。
 
     设置了 ``SECPILOT_EXPORT_DIR`` 时只导出 JSONL，不连接 Milvus；
-    否则保持旧行为（幂等写 Milvus，供回滚/离线校验使用）。
+    传入 ``exporter`` 时复用它，避免分页同步时每页覆盖前文。
     """
     settings = get_settings()
     docs = [document for document in documents if (document.page_content or "").strip()]
@@ -305,7 +362,9 @@ def ingest(
         return {"total": 0, "inserted": 0, "skipped": 0, "exported": 0}
 
     if settings.export_dir:
-        exported = export_documents(docs, settings.export_dir, label=label)
+        exported = export_documents(
+            docs, settings.export_dir, label=label, exporter=exporter
+        )
         return {"total": len(docs), "inserted": 0, "skipped": 0, "exported": exported}
 
     store = store or get_store()

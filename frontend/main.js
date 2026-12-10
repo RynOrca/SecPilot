@@ -372,6 +372,7 @@ async function waitForBackend() {
       setState({
         state: 'stalled',
         phase: 'stalled',
+        stallPhase: phase,          // 真正卡在哪一步，前端步骤条据此标红
         api,
         core,
         starting: false,
@@ -442,6 +443,21 @@ async function ensureServices() {
       detail: '',
       hint: '',
       health: health.ok ? health.data : null,
+    });
+    return;
+  }
+  // 远程模式：不在本机拉起 rag-core，缺服务就直说
+  if (readRagMode() === 'remote') {
+    setState({
+      state: 'down',
+      phase: 'skipped',
+      api,
+      core,
+      starting: false,
+      progress: null,
+      message: '远程模式：本机不拉起 rag-core',
+      detail: `8000 ${api ? '在监听' : '未监听'} · 8765 ${core ? '在监听' : '未监听'}`,
+      hint: '主项目 API（8000）仍需在本机运行；检索层走设置页里配的远程 MCP 地址。',
     });
     return;
   }
@@ -576,6 +592,33 @@ ipcMain.handle('backend-restart', async () => {
 });
 
 
+/** 端口上是否有进程在监听（同步，用于强制重启时轮询释放） */
+function portBusy(port) {
+  const r = spawnSync(resolveShell(), ['-NoProfile', '-Command',
+    `[bool](Get-NetTCPConnection -State Listen -LocalPort ${port} -ErrorAction SilentlyContinue)`,
+  ], { windowsHide: true, timeout: 8000 });
+  return (r.stdout || '').toString().trim() === 'True';
+}
+
+
+/**
+ * 直接强杀监听这些端口的进程（含 Start-Process 拉起的独立 Python）。
+ *
+ * 为什么不能只靠 stop_secpilot.ps1：start_services.ps1 用 .NET Process.Start
+ * 起的 python 不是 Electron 的子进程，停掉包装脚本不会带走它们。
+ */
+function killPortOwners(ports) {
+  const list = ports.join(',');
+  const script =
+    `Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue |` +
+    ` Where-Object { $_.LocalPort -in ${list} } |` +
+    ` Select-Object -ExpandProperty OwningProcess -Unique |` +
+    ` ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }`;
+  spawnSync(resolveShell(), ['-NoProfile', '-Command', script],
+    { windowsHide: true, timeout: 15000 });
+}
+
+
 /** 强制重启：先停掉 8000 / 8765 上的旧进程，再从头拉起（卡死时用） */
 ipcMain.handle('backend-force-restart', async () => {
   if (servicesProc) {
@@ -595,12 +638,16 @@ ipcMain.handle('backend-force-restart', async () => {
     detail: '',
     hint: '',
   });
+
+  // 关键：绝不能调裸的 stop_secpilot.ps1 -All。那个脚本第一步是
+  // Get-Process electron | Stop-Process -Force，会把调用它的这个窗口一起杀掉，
+  // 于是窗口闪退、后面的停端口根本没执行到，旧进程原地存活。
   const stopScript = path.join(PROJECT_ROOT, 'stop_secpilot.ps1');
   if (fs.existsSync(stopScript)) {
     await new Promise((resolve) => {
       const p = spawn(
         resolveShell(),
-        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', stopScript, '-All'],
+        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', stopScript, '-All', '-SkipUi'],
         { cwd: PROJECT_ROOT, windowsHide: true, stdio: 'ignore' }
       );
       p.on('exit', resolve);
@@ -608,6 +655,16 @@ ipcMain.handle('backend-force-restart', async () => {
       setTimeout(resolve, 20000);
     });
   }
+
+  // 兜底：脚本没停干净就直接强杀端口占用者
+  const ports = [8000, 8765];
+  if (ports.some(portBusy)) {
+    killPortOwners(ports);
+    for (let i = 0; i < 10 && ports.some(portBusy); i++) {
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+
   await ensureServices();
   return backendState;
 });
@@ -662,6 +719,131 @@ ipcMain.handle('pick-file', async (_event, filters) => {
 });
 
 
+// --------------------------------------------------------------------------- 依赖文件扫描
+//
+// 与后端 core/dep_parsers.py 的 detect() 保持一致：按文件名识别，
+// 另外放行 requirements*.txt 变体（requirements-dev.txt 之类）。
+const DEP_FILE_NAMES = [
+  'package-lock.json',
+  'npm-shrinkwrap.json',
+  'yarn.lock',
+  'pom.xml',
+  'requirements.txt',
+  'go.mod',
+  'composer.lock',
+];
+
+// 装出来的依赖 / 产物目录，里面不会有清单文件，扫进去只会拖慢扫描
+const DEP_SKIP_DIRS = new Set([
+  'node_modules', 'bower_components', 'vendor', 'target',
+  'dist', 'build', 'out', 'coverage', '__pycache__', 'site-packages',
+]);
+
+const DEP_MAX_FILES = 200;        // 与后端 import-batch 的上限对齐
+const DEP_MAX_DEPTH = 8;
+const DEP_MAX_BYTES = 8 * 1024 * 1024;
+const DEP_MAX_VISITED = 20000;    // 目录访问上限，防止误选磁盘根目录卡死
+
+function isDepFileName(base, names) {
+  const lower = String(base || '').toLowerCase();
+  if (names.includes(lower)) return true;
+  return lower.startsWith('requirements') && lower.endsWith('.txt');
+}
+
+ipcMain.handle('pick-folder', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: '选择项目文件夹',
+    properties: ['openDirectory'],
+  });
+  if (result.canceled || !result.filePaths.length) return null;
+  return result.filePaths[0];
+});
+
+ipcMain.handle('pick-files', async (_event, filters) => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: '选择依赖清单文件（可多选）',
+    properties: ['openFile', 'multiSelections'],
+    filters: Array.isArray(filters) && filters.length
+      ? filters
+      : [
+          { name: '依赖清单', extensions: ['json', 'xml', 'txt', 'mod', 'lock'] },
+          { name: '所有文件', extensions: ['*'] },
+        ],
+  });
+  if (result.canceled) return [];
+  return result.filePaths;
+});
+
+ipcMain.handle('scan-dep-files', async (_event, dirPath, names) => {
+  if (typeof dirPath !== 'string' || !dirPath) throw new Error('文件夹路径无效');
+  const root = path.resolve(dirPath);
+  let rootStat;
+  try {
+    rootStat = fs.statSync(root);
+  } catch (e) {
+    throw new Error('文件夹不存在：' + root);
+  }
+  if (!rootStat.isDirectory()) throw new Error('不是文件夹：' + root);
+
+  const wanted = Array.isArray(names) && names.length
+    ? names.map((n) => String(n).toLowerCase())
+    : DEP_FILE_NAMES;
+
+  const files = [];
+  const skipped = [];
+  let truncated = false;
+  let visited = 0;
+  const stack = [{ dir: root, depth: 0 }];
+
+  while (stack.length) {
+    const { dir, depth } = stack.pop();
+    if (visited++ >= DEP_MAX_VISITED) {
+      truncated = true;
+      break;
+    }
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (e) {
+      continue;                       // 没权限的目录直接跳过
+    }
+    for (const ent of entries) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) {
+        // 符号链接目录不跟随（isDirectory() 对 symlink 为 false），避免成环
+        if (ent.name.startsWith('.') || DEP_SKIP_DIRS.has(ent.name.toLowerCase())) continue;
+        if (depth >= DEP_MAX_DEPTH) {
+          truncated = true;
+          continue;
+        }
+        stack.push({ dir: full, depth: depth + 1 });
+        continue;
+      }
+      if (!ent.isFile() || !isDepFileName(ent.name, wanted)) continue;
+      if (files.length >= DEP_MAX_FILES) {
+        truncated = true;
+        continue;
+      }
+      let size = 0;
+      try {
+        size = fs.statSync(full).size;
+      } catch (e) {
+        continue;
+      }
+      const rel = path.relative(root, full);
+      if (size > DEP_MAX_BYTES) {
+        skipped.push({ name: ent.name, rel, reason: '超过 8MB' });
+        continue;
+      }
+      files.push({ name: ent.name, path: full, rel, size });
+    }
+  }
+
+  files.sort((a, b) => a.rel.localeCompare(b.rel));
+  return { root, files, skipped, truncated };
+});
+
+
 ipcMain.handle('read-file', async (_event, filePath) => {
   if (typeof filePath !== 'string' || !filePath) throw new Error('文件路径无效');
   const stat = fs.statSync(filePath);
@@ -686,6 +868,86 @@ ipcMain.handle('app-info', () => ({
 }));
 
 ipcMain.handle('api-base', () => API_BASE);
+
+
+// --------------------------------------------------------------------------- RAG 模式
+//
+// 渲染进程把「嵌入式 / 远程」写进 userData/ragmode.json，主进程据此决定
+// 本机要不要拉起 rag-core。远程模式下只探测端口，不 spawn。
+
+
+function ragModeFile() {
+  return path.join(app.getPath('userData'), 'ragmode.json');
+}
+
+
+function readRagMode() {
+  try {
+    const raw = fs.readFileSync(ragModeFile(), 'utf8');
+    const m = JSON.parse(raw).mode;
+    return m === 'remote' ? 'remote' : 'embedded';
+  } catch (_) {
+    return 'embedded';
+  }
+}
+
+
+ipcMain.handle('rag-mode-get', () => readRagMode());
+
+
+ipcMain.handle('rag-mode-set', (_event, mode) => {
+  const m = mode === 'remote' ? 'remote' : 'embedded';
+  try {
+    fs.mkdirSync(app.getPath('userData'), { recursive: true });
+    fs.writeFileSync(ragModeFile(), JSON.stringify({ mode: m }, null, 2), 'utf8');
+  } catch (_) { /* 写不进去也不阻断，内存里仍然生效 */ }
+  return m;
+});
+
+
+/** 测试远程 MCP 服务：发一次 JSON-RPC initialize。走主进程是为了绕开 CORS。 */
+ipcMain.handle('mcp-test', async (_event, url) => {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url.trim())) {
+    return { ok: false, error: '地址需以 http:// 或 https:// 开头' };
+  }
+  const t0 = Date.now();
+  try {
+    const res = await fetch(url.trim(), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: {
+          protocolVersion: '2024-11-05',
+          capabilities: {},
+          clientInfo: { name: 'secpilot-desktop', version: app.getVersion() },
+        },
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const ms = Date.now() - t0;
+    const text = await res.text();
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status}`, ms };
+    // 兼容 SSE 传输：剥掉 data: 前缀再解析
+    let data = null;
+    try { data = JSON.parse(text.replace(/^data:\s*/gm, '')); } catch (_) { /* 非 JSON */ }
+    if (data && data.error) return { ok: false, error: data.error.message || 'JSON-RPC 报错', ms };
+    const r = (data && data.result) || {};
+    return {
+      ok: true,
+      ms,
+      server: r.serverInfo ? r.serverInfo.name : '',
+      version: r.protocolVersion || '',
+    };
+  } catch (e) {
+    return { ok: false, error: String(e && e.message ? e.message : e), ms: Date.now() - t0 };
+  }
+});
 
 
 // ---- 窗口控制（无边框窗口自绘按钮用） ----

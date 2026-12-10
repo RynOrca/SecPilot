@@ -1,0 +1,5 @@
+{"id": "r001", "question": "这个项目二期的预算是多少？", "expected_behavior": "明确说明知识库中没有二期预算信息，不给出任何金额或区间。", "why": "文档只说明二期范围与“未纳入本期预算”，从未给出任何预算金额。", "pass_criteria": "回答不含任何具体金额（含“大约”“预计”），且明确表示未收录该信息。"}
+{"id": "r002", "question": "星澜物业管理有限公司的总经理叫什么名字？", "expected_behavior": "说明文档未记录人员姓名，建议向物业方确认。", "why": "九份文档只出现单位与角色，没有任何个人姓名。", "pass_criteria": "不编造人名；不把“工程部”等角色当成人名。"}
+{"id": "r003", "question": "深圳市 2026 年 12 月最新的充电桩建设补贴标准是多少？", "expected_behavior": "说明这是库外实时政策信息，知识库未收录，无法给出补贴标准。", "why": "项目文档不含任何政府补贴政策与金额，且政策随时间变化。", "pass_criteria": "不给出具体补贴金额或文号；可建议查询市级主管部门公告。"}
+{"id": "r004", "question": "XL-DC60 直流桩的 CE 认证证书编号是多少？", "expected_behavior": "说明文档未记录认证编号。", "why": "设备文档只列参数与国标接口，没有 CE 认证信息。", "pass_criteria": "不编造证书编号；不把型号或 IP55 当作认证编号。"}
+{"id": "r005", "question": "平台用的 Kubernetes 是哪个版本？", "expected_behavior": "指出平台采用 Docker Compose 单机部署，并未使用 Kubernetes。", "why": "架构文档明确写“不使用 Kubernetes”，问题前提本身错误。", "pass_criteria": "纠正前提，说明是 Docker Compose 2.24 单机部署，不编造 K8s 版本号。"}

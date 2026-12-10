@@ -42,6 +42,77 @@ def error_document(tool: str, payload: dict[str, Any]) -> Document:
     )
 
 
+def _affected_versions(payload: dict[str, Any]) -> list[str]:
+    """提取显式版本区间；绝不从 CPE 字符串或 affected_products 猜测。"""
+    raw = payload.get("affected_versions")
+    if raw:
+        items = raw if isinstance(raw, (list, tuple)) else [raw]
+        return [
+            str(item).strip()
+            for item in items
+            if str(item or "").strip() and "cpe:2.3:" not in str(item).lower()
+        ]
+
+    ranges = payload.get("version_ranges") or payload.get("nvd_version_ranges") or []
+    formatted: list[str] = []
+    for item in ranges:
+        if not isinstance(item, dict):
+            continue
+        start = item.get("version_start_including") or item.get("start_including")
+        end = item.get("version_end_including") or item.get("end_including")
+        start_exclusive = item.get("version_start_excluding") or item.get("start_excluding")
+        end_exclusive = item.get("version_end_excluding") or item.get("end_excluding")
+        if start and end:
+            formatted.append(f"{start} through {end}")
+        elif start and end_exclusive:
+            formatted.append(f">={start} <{end_exclusive}")
+        elif start_exclusive and end:
+            formatted.append(f">{start_exclusive} <={end}")
+        elif start_exclusive and end_exclusive:
+            formatted.append(f">{start_exclusive} <{end_exclusive}")
+        elif start:
+            formatted.append(f">={start}")
+        elif start_exclusive:
+            formatted.append(f">{start_exclusive}")
+        if end and not start and not start_exclusive:
+            formatted.append(f"<={end}")
+        elif end_exclusive and not start and not start_exclusive:
+            formatted.append(f"<{end_exclusive}")
+
+    # 某些 NVD payload 把区间放在 configurations.cpeMatch 的显式起止字段中。
+    # 只使用这些字段，不读取 cpe 字符串本身的版本段。
+    for configuration in payload.get("configurations") or []:
+        if not isinstance(configuration, dict):
+            continue
+        for node in configuration.get("nodes") or []:
+            if not isinstance(node, dict):
+                continue
+            for match in node.get("cpeMatch") or []:
+                if not isinstance(match, dict) or match.get("vulnerable") is False:
+                    continue
+                start = match.get("versionStartIncluding")
+                end = match.get("versionEndIncluding")
+                start_exclusive = match.get("versionStartExcluding")
+                end_exclusive = match.get("versionEndExcluding")
+                if start and end:
+                    formatted.append(f"{start} through {end}")
+                elif start and end_exclusive:
+                    formatted.append(f">={start} <{end_exclusive}")
+                elif start_exclusive and end:
+                    formatted.append(f">{start_exclusive} <={end}")
+                elif start_exclusive and end_exclusive:
+                    formatted.append(f">{start_exclusive} <{end_exclusive}")
+                elif start:
+                    formatted.append(f">={start}")
+                elif start_exclusive:
+                    formatted.append(f">{start_exclusive}")
+                if end and not start and not start_exclusive:
+                    formatted.append(f"<={end}")
+                elif end_exclusive and not start and not start_exclusive:
+                    formatted.append(f"<{end_exclusive}")
+    return list(dict.fromkeys(item for item in formatted if item))
+
+
 def get_cve_document(payload: dict[str, Any]) -> Document:
     cve_id = str(payload.get("cve_id") or "")
     if not payload.get("found", True):
@@ -65,16 +136,20 @@ def get_cve_document(payload: dict[str, Any]) -> Document:
     references = "\n".join(references_all[:_MAX_REFERENCES])
     if len(references_all) > _MAX_REFERENCES:
         references += f"\n…（共 {len(references_all)} 条参考）"
+    affected_versions = _affected_versions(payload)
     text = compose(
         f"{cve_id} | CVSS {payload.get('cvss_score')} ({payload.get('severity')}) "
         f"| 发布 {payload.get('published_date')}",
         f"KEV: {bool(payload.get('in_kev'))} | EPSS: {payload.get('epss_score')}",
         f"CWE: {cwe_ids}",
         f"受影响产品: {products}",
+        f"受影响版本: {'; '.join(affected_versions)}" if affected_versions else "",
         f"描述: {_short(str(payload.get('description', '')), _DESCRIPTION_CHARS)}",
         f"参考: {references}" if references else "",
     )
     metadata = {**payload, "tool": "get_cve", "source_type": payload.get("source_type") or "nvd"}
+    if affected_versions:
+        metadata["affected_versions"] = affected_versions
     metadata.setdefault("doc_key", f"cve:{cve_id}")
     return Document(page_content=text, metadata=metadata)
 

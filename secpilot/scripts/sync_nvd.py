@@ -9,7 +9,9 @@
 - 日期格式 ISO-8601 扩展格式，如 2026-12-05T10:00:00Z；
 - API Key 放请求头 apiKey（大小写敏感），值读 .env 的 NVD_API_KEY；
 - 失败重试 3 次，指数退避（scripts/_sync_common.http_get_json）；
-- 只入库 CVSS >= NVD_CVSS_MIN（默认 7.0）的记录。
+- 只入库 CVSS >= NVD_CVSS_MIN（默认 0.0，保留全部；无 CVSS 的记录 cvss_score=None）；
+- CPE 匹配条件完整保留 criteria / vulnerable / versionStart(In|Ex)cluding /
+  versionEnd(In|Ex)cluding，写入 metadata.affected_cpes，旧 affected_products 继续保留；
 
 lastModified 的两个陷阱（已在代码中区分处理）：
 1. 会变：NVD 发布新 CVE、分析后改变状态、CNA 修改已发布记录 -> lastModified 更新，增量能抓到。
@@ -22,6 +24,7 @@ lastModified 的两个陷阱（已在代码中区分处理）：
   python -m scripts.sync_nvd --full --recreate
   python -m scripts.sync_nvd --incremental
   python -m scripts.sync_nvd --incremental --days 3 --force
+  python -m scripts.sync_nvd --full --start-date 2024-01-01
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ from core.config import Settings, get_settings
 from core.splitter import parse_date
 from core.vectorstore import get_store
 from scripts._sync_common import (
+    JsonlExporter,
     build_document,
     compose,
     http_get_json,
@@ -87,6 +91,23 @@ class RollingRateLimiter:
 
 def format_nvd_time(value: datetime) -> str:
     return value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_start_date(value: str) -> datetime:
+    """解析 ``--start-date``：支持 ``YYYY-MM-DD`` 与完整 ISO-8601。
+
+    无时区按 UTC 处理；返回值统一为 UTC，供 pubStartDate / lastModStartDate 使用。
+    """
+    text = (value or "").strip()
+    if not text:
+        raise ValueError("--start-date 不能为空")
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"--start-date 格式无效：{value}（示例：2024-01-01）") from exc
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
 
 
 def iter_windows(
@@ -135,10 +156,14 @@ def write_checkpoint(settings: Settings, payload: dict[str, Any]) -> Path:
 
 
 # ----------------------------------------------------------------- 解析 CVE
-def extract_cvss(cve: dict[str, Any]) -> tuple[float, str]:
-    """取该 CVE 可用的最高 CVSS 分数（v4 > v3.1 > v3.0 > v2），并归一化严重等级。"""
+def extract_cvss(cve: dict[str, Any]) -> tuple[float | None, str]:
+    """取该 CVE 可用的最高 CVSS 分数（v4 > v3.1 > v3.0 > v2），并归一化严重等级。
+
+    完全没有 CVSS 指标时返回 ``(None, "")``，由上层保留为 nullable，
+    不再用 0.0 冒充真实分数（0.0 会被误判成「已知无风险」）。
+    """
     metrics = cve.get("metrics") or {}
-    best_score = 0.0
+    best_score: float | None = None
     best_severity = ""
     for key in ("cvssMetricV40", "cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
         for entry in metrics.get(key) or []:
@@ -147,7 +172,7 @@ def extract_cvss(cve: dict[str, Any]) -> tuple[float, str]:
                 score = float(data.get("baseScore") or 0.0)
             except (TypeError, ValueError):
                 continue
-            if score > best_score:
+            if best_score is None or score > best_score:
                 best_score = score
                 best_severity = str(data.get("baseSeverity") or entry.get("baseSeverity") or "")
     return best_score, best_severity.upper()
@@ -164,20 +189,57 @@ def extract_description(cve: dict[str, Any]) -> str:
     return ""
 
 
-def extract_products(cve: dict[str, Any], limit: int = 30) -> list[str]:
-    """从 configurations.nodes[].cpeMatch（含 children）里提取受影响 CPE。"""
-    products: list[str] = []
+#: cpeMatch 里与版本区间相关的字段（NVD 原始 camelCase 命名）。
+_CPE_RANGE_FIELDS = (
+    "versionStartIncluding",
+    "versionStartExcluding",
+    "versionEndIncluding",
+    "versionEndExcluding",
+)
+
+
+def extract_affected_cpes(cve: dict[str, Any], limit: int = 30) -> list[dict[str, Any]]:
+    """从 ``configurations.nodes[].cpeMatch``（含 children）提取完整 CPE 匹配条件。
+
+    旧实现只保留 ``criteria``，把 ``versionStartIncluding`` /
+    ``versionEndExcluding`` 等区间字段全丢了，导致 ``.../flask:*`` 这类 CPE
+    无法判断真实受影响版本。这里原样保留区间与 ``vulnerable``：
+    ``vulnerable=False`` 的条目是运行平台约束，不是受影响产品。
+    """
+    affected: list[dict[str, Any]] = []
+    seen: set[tuple[Any, ...]] = set()
 
     def walk(nodes: list[dict[str, Any]]) -> None:
         for node in nodes:
             for match in node.get("cpeMatch") or []:
                 criteria = match.get("criteria")
-                if criteria:
-                    products.append(str(criteria))
+                if not criteria:
+                    continue
+                item: dict[str, Any] = {
+                    "criteria": str(criteria),
+                    "vulnerable": bool(match.get("vulnerable", True)),
+                }
+                for field in _CPE_RANGE_FIELDS:
+                    value = match.get(field)
+                    if value:
+                        item[field] = str(value)
+                key = tuple(item.get(field) for field in ("criteria", *_CPE_RANGE_FIELDS)) + (
+                    item["vulnerable"],
+                )
+                if key in seen:
+                    continue
+                seen.add(key)
+                affected.append(item)
             walk(node.get("children") or [])
 
     for configuration in cve.get("configurations") or []:
         walk(configuration.get("nodes") or [])
+    return affected[:limit]
+
+
+def extract_products(cve: dict[str, Any], limit: int = 30) -> list[str]:
+    """提取受影响 CPE 字符串列表（旧字段 ``affected_products``，供检索兼容）。"""
+    products = [item["criteria"] for item in extract_affected_cpes(cve, limit=limit)]
     return list(dict.fromkeys(products))[:limit]
 
 
@@ -202,15 +264,20 @@ def build_nvd_document(
         return None
 
     score, severity = extract_cvss(cve)
-    if score < settings.nvd_cvss_min:
+    if score is None:
+        # 无 CVSS 的记录保留为 nullable；只有显式抬高了 --cvss-min 才过滤掉。
+        if settings.nvd_cvss_min > 0:
+            return None
+    elif score < settings.nvd_cvss_min:
         return None
-    if not severity:
+    if not severity and score is not None:
         severity = severity_for(score)
 
     description = extract_description(cve)
     published_date, published_ts = parse_date(cve.get("published"))
     cwe_ids = extract_cwe_ids(cve)
-    products = extract_products(cve)
+    affected_cpes = extract_affected_cpes(cve)
+    products = [item["criteria"] for item in affected_cpes]
     references = [
         str(reference.get("url"))
         for reference in (cve.get("references") or [])
@@ -225,7 +292,7 @@ def build_nvd_document(
     text = compose(
         cve_id,
         description,
-        f"CVSS: {score} ({severity})",
+        f"CVSS: {score} ({severity})" if score is not None else "",
         f"发布时间: {published_date}",
         f"最后修改: {last_modified}",
         f"CWE: {', '.join(cwe_ids)}" if cwe_ids else "",
@@ -247,14 +314,17 @@ def build_nvd_document(
         "synced_at": synced_at,
         "synced_ts": synced_ts,
         "related_ids": cwe_ids,
+        # 旧字段保留：Milvus / 检索链路按字符串列表消费，兼容不动。
         "affected_products": products,
+        # 新字段：完整 CPE 匹配条件（含版本区间与 vulnerable）。
+        "affected_cpes": affected_cpes,
         "references": references,
         "in_kev": cve_id in kev_index,
     }
     if cwe_ids:
         metadata["cwe_id"] = cwe_ids[0]
 
-    return build_document(
+    document = build_document(
         text,
         "nvd",
         doc_key=make_doc_key("nvd", cve_id),
@@ -264,6 +334,10 @@ def build_nvd_document(
         filetype="api",
         **metadata,
     )
+    if score is None:
+        # build_document 对 None 会回落成 0.0；这里显式置空，保持 nullable 语义。
+        document.metadata["cvss_score"] = None
+    return document
 
 
 # ------------------------------------------------------------------- 同步
@@ -289,6 +363,7 @@ def sync_window(
     kev_index: dict[str, dict[str, Any]],
     limit: int,
     hits_before: int,
+    exporter: JsonlExporter | None = None,
 ) -> tuple[int, bool]:
     """同步一个日期窗口，返回 (本窗口入库文档数, 是否完整跑完)。"""
     prefix = "pub" if mode == "full" else "lastMod"
@@ -332,7 +407,7 @@ def sync_window(
                 log.info("--limit {}：本页 {} 条截断为 {} 条", limit, len(documents), remaining)
                 documents = documents[:remaining]
         if documents:
-            result = ingest(documents, label="nvd")
+            result = ingest(documents, label="nvd", exporter=exporter)
             window_hits += result["inserted"] + result.get("exported", 0)
 
         fetched += len(vulnerabilities)
@@ -376,6 +451,11 @@ def main() -> None:
     mode_group.add_argument("--full", action="store_true", help="按 pubStartDate/pubEndDate 全量拉取")
     mode_group.add_argument("--incremental", action="store_true", help="按 lastModStartDate/lastModEndDate 增量拉取")
     parser.add_argument("--days", type=int, default=0, help="增量回看天数（覆盖 checkpoint）")
+    parser.add_argument(
+        "--start-date",
+        default="",
+        help="显式指定同步起点（YYYY-MM-DD 或 ISO-8601）；不传则沿用原有逻辑",
+    )
     parser.add_argument("--cvss-min", type=float, default=settings.nvd_cvss_min)
     parser.add_argument("--limit", type=int, default=0, help="本次最多入库多少个文档，0 表示不限")
     parser.add_argument("--recreate", action="store_true", help="先删集合再重建（破坏性）")
@@ -404,9 +484,12 @@ def main() -> None:
                 )
                 return
 
+    exporter: JsonlExporter | None = None
     if settings.export_dir:
         if args.recreate:
             parser.error("导出模式（SECPILOT_EXPORT_DIR）不连接 Milvus，--recreate 无意义")
+        # 全量写临时文件、成功后原子替换；增量直接追加，避免覆盖旧语料。
+        exporter = JsonlExporter(settings.export_dir, append=(mode != "full"))
         log.info("导出模式：只写 JSONL，不连接 Milvus -> {}", settings.export_dir)
     else:
         store = get_store()
@@ -434,7 +517,12 @@ def main() -> None:
         args.cvss_min,
     )
 
-    if mode == "full":
+    if args.start_date:
+        try:
+            start = parse_start_date(args.start_date)
+        except ValueError as exc:
+            parser.error(str(exc))
+    elif mode == "full":
         if settings.nvd_years_back <= 0:
             parser.error("NVD_YEARS_BACK 必须大于 0")
         start = now - timedelta(days=365 * settings.nvd_years_back)
@@ -462,54 +550,83 @@ def main() -> None:
     base_total = int(checkpoint.get("total_synced", 0))
     inserted_total = 0
     completed_windows = 0
+    success = False
 
-    for window_start, window_end in windows:
-        window_hits, completed = sync_window(
-            window_start,
-            window_end,
-            mode=mode,
-            settings=settings,
-            api_key=api_key,
-            limiter=limiter,
-            kev_index=kev_index,
-            limit=args.limit,
-            hits_before=inserted_total,
-        )
-        inserted_total += window_hits
-        if not completed:
+    try:
+        for window_start, window_end in windows:
+            # NVD 偶发 503：整窗重试，导出的 doc_key 去重会消掉已写入的重复行。
+            for attempt in range(1, 4):
+                try:
+                    window_hits, completed = sync_window(
+                        window_start,
+                        window_end,
+                        mode=mode,
+                        settings=settings,
+                        api_key=api_key,
+                        limiter=limiter,
+                        kev_index=kev_index,
+                        limit=args.limit,
+                        hits_before=inserted_total,
+                        exporter=exporter,
+                    )
+                    break
+                except RuntimeError as exc:
+                    if attempt >= 3:
+                        raise
+                    wait = 30 * attempt
+                    log.warning(
+                        "窗口 {} ~ {} 同步失败（第 {}/3 次），{}s 后重试: {}",
+                        format_nvd_time(window_start),
+                        format_nvd_time(window_end),
+                        attempt,
+                        wait,
+                        exc,
+                    )
+                    time.sleep(wait)
+            inserted_total += window_hits
+            if not completed:
+                write_checkpoint(
+                    settings,
+                    {
+                        "last_modified": checkpoint.get("last_modified") or format_nvd_time(start),
+                        "last_run": format_nvd_time(now),
+                        "mode": mode,
+                        "cvss_min": args.cvss_min,
+                        "total_synced": base_total + inserted_total,
+                        "windows_completed": int(checkpoint.get("windows_completed", 0)) + completed_windows,
+                        "partial": True,
+                    },
+                )
+                break
+
+            completed_windows += 1
+            cursor = window_end
+            if mode == "full":
+                # 全量按发布日拉取；把增量起点回退 120 天，补齐「老 CVE 被重新分析」的更新
+                cursor = max(window_end - timedelta(days=MAX_WINDOW_DAYS), start)
             write_checkpoint(
                 settings,
                 {
-                    "last_modified": checkpoint.get("last_modified") or format_nvd_time(start),
+                    "last_modified": format_nvd_time(cursor),
                     "last_run": format_nvd_time(now),
                     "mode": mode,
                     "cvss_min": args.cvss_min,
                     "total_synced": base_total + inserted_total,
                     "windows_completed": int(checkpoint.get("windows_completed", 0)) + completed_windows,
-                    "partial": True,
+                    "last_window_start": format_nvd_time(window_start),
+                    "last_window_end": format_nvd_time(window_end),
+                    "partial": False,
                 },
             )
-            break
 
-        completed_windows += 1
-        cursor = window_end
-        if mode == "full":
-            # 全量按发布日拉取；把增量起点回退 120 天，补齐「老 CVE 被重新分析」的更新
-            cursor = max(window_end - timedelta(days=MAX_WINDOW_DAYS), start)
-        write_checkpoint(
-            settings,
-            {
-                "last_modified": format_nvd_time(cursor),
-                "last_run": format_nvd_time(now),
-                "mode": mode,
-                "cvss_min": args.cvss_min,
-                "total_synced": base_total + inserted_total,
-                "windows_completed": int(checkpoint.get("windows_completed", 0)) + completed_windows,
-                "last_window_start": format_nvd_time(window_start),
-                "last_window_end": format_nvd_time(window_end),
-                "partial": False,
-            },
-        )
+        success = completed_windows == len(windows)
+    finally:
+        if exporter is not None:
+            if success:
+                exporter.commit()
+            else:
+                # 全量同步未完整跑完时丢弃临时快照，保留旧语料；增量已写入的保留。
+                exporter.close()
 
     log.info("NVD 同步结束：本次入库 {} 条，完成 {}/{} 个窗口", inserted_total, completed_windows, len(windows))
 

@@ -33,6 +33,19 @@ contextBridge.exposeInMainWorld('secpilot', {
   /** 弹系统文件选择框，返回绝对路径或 null */
   pickFile: (filters) => ipcRenderer.invoke('pick-file', filters),
 
+  /** 弹系统文件选择框（可多选），返回绝对路径数组 */
+  pickFiles: (filters) => ipcRenderer.invoke('pick-files', filters),
+
+  /** 弹系统文件夹选择框，返回绝对路径或 null */
+  pickFolder: () => ipcRenderer.invoke('pick-folder'),
+
+  /**
+   * 递归扫描文件夹，找出后端支持的依赖清单文件。
+   * names 传后端 /assets/supported-files 的文件名列表，缺省用主进程内置清单。
+   * 返回 { root, files: [{name, path, rel, size}], skipped: [{name, rel, reason}], truncated }
+   */
+  scanDepFiles: (dirPath, names) => ipcRenderer.invoke('scan-dep-files', dirPath, names),
+
   /** 读本地文件内容（主进程侧限制 8MB） */
   readFile: (filePath) => ipcRenderer.invoke('read-file', filePath),
 
@@ -44,6 +57,13 @@ contextBridge.exposeInMainWorld('secpilot', {
 
   /** 后端 API 根地址（跟主进程一致，设置页改端口后不用改前端代码） */
   apiBase: () => ipcRenderer.invoke('api-base'),
+
+  /** RAG 模式（embedded / remote）：主进程据此决定要不要在本机拉起 rag-core */
+  ragModeGet: () => ipcRenderer.invoke('rag-mode-get'),
+  ragModeSet: (mode) => ipcRenderer.invoke('rag-mode-set', mode),
+
+  /** 测试远程 MCP 服务连通性（主进程发请求，绕开 CORS） */
+  mcpTest: (url) => ipcRenderer.invoke('mcp-test', url),
 
   /** 窗口控制：无边框窗口的自绘按钮 */
   winMinimize: () => ipcRenderer.invoke('win-minimize'),

@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 EventType = Literal[
     "node_start", "node_end", "tool_call", "token", "citation", "done", "error",
-    "heartbeat",
+    "heartbeat", "generation_attempt",
 ]
 
 
@@ -41,8 +41,16 @@ class NodeEndPayload(BaseModel):
 
 class TokenPayload(BaseModel):
     delta: str
-    #: True 表示前端应清空已渲染内容，再用 delta 覆盖（重试/降级时使用）
+    #: True 表示前端应清空已渲染内容，再用 delta 覆盖。
+    #: 整图结束后只发一次（首个切片），重试期间不再发 reset。
     reset: bool = False
+
+
+class GenerationAttemptPayload(BaseModel):
+    """一次 generate 节点的开始（首轮=1，引用校验失败重试时递增）。"""
+
+    attempt: int
+    node: str = "generate"
 
 
 class HeartbeatPayload(BaseModel):

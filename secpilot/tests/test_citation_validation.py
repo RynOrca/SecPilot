@@ -236,6 +236,178 @@ def test_field_conflict_blocks_even_when_id_exists(install_registry):
     ]
 
 
+def test_nvd_snippet_numbers_do_not_pollute_affected_versions(install_registry):
+    install_registry({"CVE-2021-44228"})
+    snippet = (
+        "CVSS: 10.0 (CRITICAL) | EPSS: 0.99999 | "
+        "受影响产品: cpe:2.3:a:apache:log4j:2.3.1:*:*:*:*:*:*:*"
+    )
+    sources = [{"identifier": "CVE-2021-44228", "snippet": snippet}]
+    documents = [
+        Document(
+            page_content=snippet,
+            metadata={
+                "cve_id": "CVE-2021-44228",
+                "cvss_score": 10.0,
+                "epss_score": 0.99999,
+                "affected_products": ["cpe:2.3:a:apache:log4j:2.3.1:*:*:*:*:*:*:*"],
+                "affected_versions": ["2.0-beta9 through 2.15.0"],
+            },
+        )
+    ]
+    answer = (
+        "CVE-2021-44228 的 CVSS 为 10.0，EPSS 为 0.99999，"
+        "受影响版本：2.0-beta9 through 2.15.0（不含 2.12.2、2.12.3、2.3.1）"
+        " [来源: CVE-2021-44228]"
+    )
+    state = citations.validate_citations(
+        {
+            "generation": answer,
+            "sources": sources,
+            "documents": documents,
+            "route": "vuln_lookup",
+        }
+    )
+    values = citations._context_field_values(sources, documents)
+    assert citations._versions("cpe:2.3:a:apache:log4j:2.3.1:*:*:*:*:*:*:*") == set()
+    assert values["CVE-2021-44228"]["affected_versions"] == {
+        "2.0-beta9 through 2.15.0"
+    }
+    assert state["field_conflict"] == []
+    assert state["field_warning"] == []
+    assert state["citation_valid"] is True
+
+
+def test_epss_day_count_and_percentile_are_not_score(install_registry):
+    install_registry({"CVE-2021-44228"})
+    documents = [
+        Document(
+            page_content="EPSS: 0.99999",
+            metadata={"cve_id": "CVE-2021-44228", "epss_score": 0.99999},
+        )
+    ]
+    state = citations.validate_citations(
+        {
+            "generation": (
+                "CVE-2021-44228 的 EPSS 30 天利用概率为 1.0000，"
+                "EPSS 百分位为 99.9 [来源: CVE-2021-44228]"
+            ),
+            "sources": [{"identifier": "CVE-2021-44228", "snippet": "EPSS: 0.99999"}],
+            "documents": documents,
+            "route": "vuln_lookup",
+        }
+    )
+    assert state["field_conflict"] == []
+    assert state["citation_valid"] is True
+
+
+def test_true_epss_score_conflict_still_blocks(install_registry):
+    install_registry({"CVE-2021-44228"})
+    state = citations.validate_citations(
+        {
+            "generation": "CVE-2021-44228 的 EPSS score 0.5 [来源: CVE-2021-44228]",
+            "sources": [{"identifier": "CVE-2021-44228", "epss_score": 0.99999}],
+            "route": "vuln_lookup",
+        }
+    )
+    assert state["citation_valid"] is False
+    assert state["field_conflict"] == [
+        {
+            "identifier": "CVE-2021-44228",
+            "field": "epss_score",
+            "claimed": "0.5",
+            "expected": ["0.99999"],
+        }
+    ]
+
+
+def test_unparseable_affected_versions_is_soft_warning(install_registry):
+    install_registry({"CVE-2024-3094"})
+    state = citations.validate_citations(
+        {
+            "generation": "CVE-2024-3094 影响版本 2.12.2 [来源: CVE-2024-3094]",
+            "sources": SOURCES,
+            "documents": [
+                Document(
+                    page_content="见厂商公告",
+                    metadata={
+                        "cve_id": "CVE-2024-3094",
+                        "affected_versions": ["见厂商公告"],
+                    },
+                )
+            ],
+            "route": "vuln_lookup",
+        }
+    )
+    assert state["citation_valid"] is True
+    assert state["field_conflict"] == []
+    assert state["field_warning"][0]["field"] == "affected_versions"
+    assert state["field_warning"][0]["severity"] == "soft"
+    assert citations.citation_gate(state) == "valid"
+
+
+def test_parseable_affected_version_outside_range_is_hard_conflict(install_registry):
+    install_registry({"CVE-2024-3094"})
+    state = citations.validate_citations(
+        {
+            "generation": "CVE-2024-3094 影响版本 9.9.9 [来源: CVE-2024-3094]",
+            "sources": SOURCES,
+            "documents": [
+                Document(
+                    page_content="2.0 through 2.3",
+                    metadata={
+                        "cve_id": "CVE-2024-3094",
+                        "affected_versions": ["2.0 through 2.3"],
+                    },
+                )
+            ],
+            "route": "vuln_lookup",
+        }
+    )
+    assert state["citation_valid"] is False
+    assert state["field_warning"] == []
+    assert state["field_conflict"][0]["field"] == "affected_versions"
+    assert state["field_conflict"][0]["severity"] == "hard"
+    assert citations.citation_gate(state) == "retry"
+
+
+def test_version_comparison_supports_exclusive_bounds():
+    assert citations._version_covered("2.0", ">=2.0 <2.3") is True
+    assert citations._version_covered("2.3", ">=2.0 <2.3") is False
+    assert citations._version_covered("2.2.9", ">2.0 <=2.3") is True
+    assert citations._version_covered("2.0", ">2.0 <=2.3") is False
+
+
+def test_get_cve_document_exposes_explicit_version_ranges_only():
+    from graph.nodes.tool_docs import get_cve_document
+
+    doc = get_cve_document(
+        {
+            "found": True,
+            "cve_id": "CVE-2021-44228",
+            "cvss_score": 10.0,
+            "affected_products": ["cpe:2.3:a:apache:log4j:2.3.1:*:*:*:*:*:*:*"],
+            "configurations": [
+                {
+                    "nodes": [
+                        {
+                            "cpeMatch": [
+                                {
+                                    "vulnerable": True,
+                                    "versionStartIncluding": "2.0-beta9",
+                                    "versionEndIncluding": "2.15.0",
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ],
+        }
+    )
+    assert "受影响版本: 2.0-beta9 through 2.15.0" in doc.page_content
+    assert doc.metadata["affected_versions"] == ["2.0-beta9 through 2.15.0"]
+
+
 def test_citation_coverage_is_observed_not_blocking(install_registry):
     install_registry({"CVE-2024-3094"})
     state = validate("CVE-2024-3094 是 xz 后门。CVSS 评分很高。")
@@ -258,11 +430,36 @@ def test_degrade_strips_ids_and_annotates():
     )
     assert state["degraded"] is True
     assert state["citation_valid"] is False
-    assert "根据现有资料无法确切回答" in state["generation"]
+    assert state["generation"].startswith("影响所有版本")
+    assert "根据现有资料无法确切回答" not in state["generation"]
+    assert "引用校验未完全通过，以下原文供核对" in state["generation"]
     assert "CVE-2024-3094" in state["generation"]
-    # 编号从「修正后的回答」里剔除；注释只报数量，不回显编号本身
+    # 编号从答案里剔除；注释只报数量，不回显编号本身
     # （回显等于把幻觉编号又写回最终答案，见 eval 对抗用例 A18）
     body, _, note = state["generation"].partition("\n注：")
     assert "CVE-9999-99999" not in body
     assert "CVE-9999-99999" not in note
     assert "1 个编号未在知识库中检索到" in note
+
+
+def test_degrade_keeps_nonempty_answer_without_false_scrub_claim():
+    state = degrade_node.degrade(
+        {
+            "generation": "## 结论\nCVSS 为 10.0。",
+            "hallucinated_ids": [],
+            "sources": SOURCES,
+            "documents": [],
+        }
+    )
+    assert state["generation"].startswith("## 结论\nCVSS 为 10.0。")
+    assert "引用校验未完全通过，以下原文供核对" in state["generation"]
+    assert "已剔除编号" not in state["generation"]
+    assert "未在知识库中检索到" not in state["generation"]
+
+
+def test_degrade_uses_excerpt_only_when_answer_is_empty():
+    state = degrade_node.degrade(
+        {"generation": "", "hallucinated_ids": [], "sources": SOURCES}
+    )
+    assert state["generation"].startswith("根据现有资料无法确切回答")
+    assert "引用校验未完全通过" not in state["generation"]

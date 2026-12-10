@@ -116,7 +116,9 @@ def test_three_invalid_markers_degrade_instead_of_loop(monkeypatch):
     assert final_state["hallucination_retry_count"] == 2
     assert final_state["degraded"] is True
     assert final_state["citation_valid"] is False
-    assert "根据现有资料无法确切回答" in final_state["generation"]
+    assert final_state["generation"].startswith("第 3 次引用不存在来源")
+    assert "引用校验未完全通过，以下原文供核对" in final_state["generation"]
+    assert "根据现有资料无法确切回答" not in final_state["generation"]
 
 
 def test_retry_count_only_increments_with_feedback():

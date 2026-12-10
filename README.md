@@ -95,6 +95,75 @@ Windows 一键启动脚本（`SecPilot.bat` / `SecPilot.vbs` / `start_services.p
 
 健康检查：`GET http://127.0.0.1:8000/health`、检索侧 `POST http://127.0.0.1:8765/mcp`。
 
+## 用户按需下载与构建数据
+
+### 数据源与体积
+
+| 数据源 | 条数 | 原始 JSONL |
+| --- | ---: | ---: |
+| NVD | 330,236 | 886 MB |
+| CWE | 956 | 1.6 MB |
+| CAPEC | 558 | 0.8 MB |
+| ATT&CK | 1,675 | 4.9 MB |
+| KEV | 1,814 | 2.7 MB |
+| EPSS | 419,565 | 322 MB |
+| **合计** | **754,804** | **约 1.2 GB** |
+
+### 本地下载并构建
+
+1. 同步公开语料：
+
+```powershell
+cd D:\Code\项目\RAG企业知识库项目（网安）\secpilot
+$env:SECPILOT_EXPORT_DIR = "D:\data\secpilot\export"
+..\.venv\Scripts\python.exe -m scripts.sync_all --full --refresh-cache
+```
+
+产物为 `nvd.jsonl`、`cwe.jsonl`、`capec.jsonl`、`attack.jsonl`、`kev.jsonl`、`epss.jsonl`。
+
+2. 停掉 8765。Milvus Lite 同时只允许一个写进程。
+
+3. 灌库：
+
+```powershell
+cd D:\Code\项目\secpilot-rag-core
+$env:SECPILOT_MILVUS_URI = "$env:LOCALAPPDATA\secpilot-rag\milvus.db"
+$env:SECPILOT_EMBEDDING_PROVIDER = "openai"
+$env:SECPILOT_EMBEDDING_MODEL = "text-embedding-v4"
+$env:SECPILOT_EMBEDDING_BATCH_SIZE = "10"
+$env:DASHSCOPE_API_KEY = "<你的 DashScope Key>"
+$py = ".\.venv\Scripts\python.exe"
+$export = "D:\data\secpilot\export"
+
+& $py scripts\ingest_security_jsonl.py --input "$export\nvd.jsonl" `
+  --collection secpilot --batch-size 100 --embed-batch-size 10 `
+  --embed-concurrency 4 --state-file data\nvd_full.state --stats-file data\nvd_full_stats.json
+
+foreach ($s in @("cwe","capec","attack","kev")) {
+  & $py scripts\ingest_security_jsonl.py --input "$export\$s.jsonl" `
+    --collection secpilot --batch-size 100 --embed-batch-size 10 `
+    --embed-concurrency 4 --state-file "data\${s}_full.state" --stats-file "data\${s}_full_stats.json"
+}
+
+& $py scripts\ingest_security_jsonl.py --input "$export\epss.jsonl" `
+  --collection secpilot --batch-size 500 --zero-vector-source epss `
+  --state-file data\epss_full.state --stats-file data\epss_full_stats.json
+```
+
+4. 校验：
+
+```powershell
+@'
+from pymilvus import MilvusClient
+c = MilvusClient(uri=r"C:\Users\<你>\AppData\Local\secpilot-rag\milvus.db")
+print(c.get_collection_stats("secpilot"))
+'@ | .\.venv\Scripts\python.exe -
+```
+
+期望 `row_count=754804`。
+
+5. 重启 8765。
+
 ## 独立复现与 smoke
 
 `rag-core.lock.json` 固定了兼容的检索服务提交。最小本地演示不需要下载完整语料：

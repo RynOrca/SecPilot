@@ -1,9 +1,16 @@
 """POST /chat/stream：LangGraph 事件流转成 SSE。
 
-事件类型：node_start / node_end / tool_call / token / citation / done / error。
-- token 只转发 generate 节点里带 secpilot:answer 标签的那条链；
-- tool_call 来自节点输出里的 tool_calls（Pipeline / Agentic 通用）；
-- citation 携带 sources + valid + hallucinated_ids + degraded（P0-3/P0-4）。
+事件类型：node_start / node_end / tool_call / token / citation / done / error /
+heartbeat / generation_attempt。
+
+交付语义（P0 修复）：
+- 模型 token 只在后端 buffer 里累积，**不实时推给前端**；
+- 引用校验失败、图内重试 generate 时只发 node_start / node_end / heartbeat，
+  不发 reset，前端不会看到「快写完又清空重输」；
+- 整图结束后取最终 ``generation``（generate / validate_citations / degrade
+  的最后一版）作为唯一权威答案，只 reset 一次，再按 24~40 字切片发送 token，
+  保留打字机效果；
+- ``done.answer`` 与本次 token 拼接结果逐字一致。
 """
 
 from __future__ import annotations
@@ -11,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
 from typing import Any
 
@@ -24,6 +31,7 @@ from app.schemas import (
     DonePayload,
     ErrorPayload,
     EventType,
+    GenerationAttemptPayload,
     HeartbeatPayload,
     NodeEndPayload,
     NodeStartPayload,
@@ -45,6 +53,13 @@ SSE_HEADERS = {
 
 #: 事件空档超过此时长就发一次 heartbeat（冷缓存 prefill 可能数十秒无 token）。
 HEARTBEAT_INTERVAL_S = 10.0
+
+#: 最终答案切片的字数区间（含端点）：保留打字机观感，又不至于逐字刷屏。
+TOKEN_SLICE_MIN_CHARS = 24
+TOKEN_SLICE_MAX_CHARS = 40
+
+#: 切片之间的间隔（秒），约等于正常打字速度。
+TOKEN_SLICE_INTERVAL_S = 0.012
 
 #: 需要从节点输出里收集到最终状态的字段
 STATE_KEYS = (
@@ -87,6 +102,21 @@ def _chunk_text(chunk: Any) -> str:
     return ""
 
 
+def _answer_slices(text: str) -> Iterator[str]:
+    """把最终答案切成 24~40 字的片段。
+
+    步长确定性变化（24 + (i*7) % 17），既不打乱内容，也便于测试断言每片长度。
+    """
+    span = TOKEN_SLICE_MAX_CHARS - TOKEN_SLICE_MIN_CHARS + 1
+    index = 0
+    offset = 0
+    while offset < len(text):
+        size = TOKEN_SLICE_MIN_CHARS + (index * 7) % span
+        yield text[offset : offset + size]
+        offset += size
+        index += 1
+
+
 def _tool_calls_from_output(output: Any) -> list[dict[str, Any]]:
     if isinstance(output, dict):
         calls = output.get("tool_calls")
@@ -99,7 +129,8 @@ async def _event_stream(graph: Any, config: dict[str, Any], request: ChatRequest
     started_at = time.perf_counter()
     node_started_at: dict[str, tuple[float, str]] = {}
     node_timings: list[dict[str, Any]] = []
-    answer_parts: list[str] = []
+    attempt_parts: list[str] = []
+    attempt_no = 0
     final: dict[str, Any] = {}
     citation_checked = False
     sequence = 0
@@ -137,10 +168,10 @@ async def _event_stream(graph: Any, config: dict[str, Any], request: ChatRequest
 
             if kind == "on_chain_start" and name in NODE_NAMES:
                 if name == "generate":
-                    if answer_parts:
-                        # 上一轮生成已流式输出，重试前先让前端清空
-                        yield _sse("token", TokenPayload(delta="", reset=True).model_dump())
-                    answer_parts.clear()
+                    # 每次重试都清空本地缓冲，但**不通知前端清屏**：
+                    # 中间结果从未展示，重试期间只发 node_start / node_end / heartbeat。
+                    attempt_no += 1
+                    attempt_parts.clear()
                 sequence += 1
                 node_started_iso = _now_iso()
                 node_started_at[name] = (time.perf_counter(), node_started_iso)
@@ -148,6 +179,11 @@ async def _event_stream(graph: Any, config: dict[str, Any], request: ChatRequest
                     "node_start",
                     NodeStartPayload(node=name, seq=sequence, started_at=node_started_iso).model_dump(),
                 )
+                if name == "generate":
+                    yield _sse(
+                        "generation_attempt",
+                        GenerationAttemptPayload(attempt=attempt_no).model_dump(),
+                    )
 
             elif kind == "on_chain_end" and name in NODE_NAMES:
                 output = (event.get("data") or {}).get("output")
@@ -199,19 +235,26 @@ async def _event_stream(graph: Any, config: dict[str, Any], request: ChatRequest
             elif kind == "on_chat_model_stream" and ANSWER_TAG in (event.get("tags") or []):
                 delta = _chunk_text((event.get("data") or {}).get("chunk"))
                 if delta:
-                    answer_parts.append(delta)
-                    yield _sse("token", TokenPayload(delta=delta).model_dump())
+                    # 只进后端 buffer：引用校验失败会重试 generate，中间 token 不能给前端。
+                    attempt_parts.append(delta)
 
     except Exception as exc:
         log.exception(exc)
         yield _sse("error", ErrorPayload(type=type(exc).__name__, message=str(exc)).model_dump())
         return
 
-    streamed = "".join(answer_parts)
+    # 整图结束后取最终 generation 作为唯一权威答案（降级/清洗后的版本优先），
+    # 没有任何节点输出时才退回本轮 buffer。
+    streamed = "".join(attempt_parts)
     answer = str(final.get("generation") or "") or streamed
-    if streamed and answer != streamed:
-        # 降级/重写后的最终答案与已流式内容不同，用 reset 覆盖
-        yield _sse("token", TokenPayload(delta=answer, reset=True).model_dump())
+
+    # 最终答案只 reset 一次：首片 reset=True 覆盖，其余切片续传。
+    reset_sent = False
+    for piece in _answer_slices(answer):
+        if reset_sent:
+            await asyncio.sleep(TOKEN_SLICE_INTERVAL_S)
+        yield _sse("token", TokenPayload(delta=piece, reset=not reset_sent).model_dump())
+        reset_sent = True
 
     source_items = [
         SourceItem(

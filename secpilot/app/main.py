@@ -85,32 +85,44 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         import threading
 
         threading.Thread(target=_warm_reranker, name="rerank-warmup", daemon=True).start()
-        if settings.checkpointer_backend == "memory":
-            log.warning("CHECKPOINTER_BACKEND=memory，会话状态重启即丢；生产请改为 sqlite")
-            application.state.graph = build_graph()
-            asyncio.create_task(_warmup_cache(application.state.graph))
-            yield
-        else:
-            # SSE 走 astream_events（async），SqliteSaver 不支持异步接口，
-            # 因此 FastAPI 进程内使用 AsyncSqliteSaver（同一个 sqlite 库）。
-            try:
-                from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
-            except ImportError as exc:  # pragma: no cover - 依赖缺失时明确报错
-                raise RuntimeError(
-                    "CHECKPOINTER_BACKEND=sqlite 需要 aiosqlite：pip install aiosqlite"
-                ) from exc
+        rag_core = None
+        if settings.rag_mode == "embedded":
+            from core.rag_launcher import EmbeddedRagCore
 
-            # langgraph-checkpoint-sqlite 2.0.9 依赖 aiosqlite 的 is_alive()
-            patch_aiosqlite_is_alive()
-
-            settings.ensure_dirs()
-            async with AsyncSqliteSaver.from_conn_string(
-                str(settings.checkpoint_db_path)
-            ) as saver:
-                application.state.graph = build_graph(checkpointer=saver)
-                log.info("SSE Checkpointer: AsyncSqliteSaver -> {}", settings.checkpoint_db_path)
+            rag_core = EmbeddedRagCore(settings)
+            threading.Thread(
+                target=rag_core.start, name="rag-core-autostart", daemon=True
+            ).start()
+        try:
+            if settings.checkpointer_backend == "memory":
+                log.warning("CHECKPOINTER_BACKEND=memory，会话状态重启即丢；生产请改为 sqlite")
+                application.state.graph = build_graph()
                 asyncio.create_task(_warmup_cache(application.state.graph))
                 yield
+            else:
+                # SSE 走 astream_events（async），SqliteSaver 不支持异步接口，
+                # 因此 FastAPI 进程内使用 AsyncSqliteSaver（同一个 sqlite 库）。
+                try:
+                    from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
+                except ImportError as exc:  # pragma: no cover - 依赖缺失时明确报错
+                    raise RuntimeError(
+                        "CHECKPOINTER_BACKEND=sqlite 需要 aiosqlite：pip install aiosqlite"
+                    ) from exc
+
+                # langgraph-checkpoint-sqlite 2.0.9 依赖 aiosqlite 的 is_alive()
+                patch_aiosqlite_is_alive()
+
+                settings.ensure_dirs()
+                async with AsyncSqliteSaver.from_conn_string(
+                    str(settings.checkpoint_db_path)
+                ) as saver:
+                    application.state.graph = build_graph(checkpointer=saver)
+                    log.info("SSE Checkpointer: AsyncSqliteSaver -> {}", settings.checkpoint_db_path)
+                    asyncio.create_task(_warmup_cache(application.state.graph))
+                    yield
+        finally:
+            if rag_core is not None:
+                rag_core.stop()
 
         log.info("{} 已停止", settings.app_name)
 

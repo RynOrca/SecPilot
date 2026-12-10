@@ -14,6 +14,7 @@ KVCache 友好结构（PERF-CACHE）：
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -221,6 +222,51 @@ def _stream_generate(llm: Any, messages: list) -> Any:
     return aggregated
 
 
+def _finish_reason(response: Any) -> str:
+    metadata = getattr(response, "response_metadata", None) or {}
+    for key in ("finish_reason", "finishReason", "stop_reason", "completion_reason"):
+        value = metadata.get(key)
+        if value:
+            return str(value).strip().lower()
+    return ""
+
+
+def _finalize_generation(generation: str, response: Any) -> tuple[str, bool]:
+    """清理达到 token 上限产生的不完整尾部，并显式标记截断。"""
+    text = str(generation or "").rstrip()
+    reason = _finish_reason(response)
+    length_limited = reason in {
+        "length",
+        "max_tokens",
+        "max_output_tokens",
+        "token_limit",
+        "model_length",
+    }
+    unmatched_fence = text.count("```") % 2 == 1
+    dangling_syntax = bool(re.search(r"(?:\$\{|\$\s+\{|\\|://)\s*$", text))
+    if not (length_limited or unmatched_fence or dangling_syntax):
+        return text, False
+
+    if unmatched_fence:
+        fence_start = text.rfind("```")
+        if fence_start >= 0:
+            text = text[:fence_start].rstrip()
+    if length_limited:
+        # token 上限处的 URL 极可能只生成了一半，整段丢弃而不是展示残链。
+        text = re.sub(r"\s*https?://\S*$", "", text).rstrip()
+    text = re.sub(r"(?:\$\{|\$\s+\{|\\|://)\s*$", "", text).rstrip()
+
+    # 优先停在完整句子/行；找不到靠后的安全边界时才保留当前段落。
+    boundaries = [match.end() for match in re.finditer(r"[。！？!?；;]|\n", text)]
+    if boundaries and boundaries[-1] >= max(1, len(text) // 2):
+        text = text[: boundaries[-1]].rstrip()
+    if text:
+        text += "\n\n（回答被截断）"
+    else:
+        text = "（回答被截断）"
+    return text, True
+
+
 def retry_count_for(state: GraphState) -> int:
     """重试次数只在「带着 feedback 重新生成」时 +1，首轮保持 0。
 
@@ -334,6 +380,9 @@ def generate(state: GraphState) -> dict:
         )
         log_llm_cache_usage(response, "generate")
         generation = StrOutputParser().invoke(response)
+        generation, generation_truncated = _finalize_generation(generation, response)
+        if generation_truncated:
+            log.warning("生成结果因 token 上限或残缺语法被安全截断并标记")
     except LLMTimeout:
         log.warning("生成节点 LLM 硬超时（{}s），降级返回原文摘录", settings.llm_node_deadline)
         return {
@@ -381,4 +430,5 @@ def generate(state: GraphState) -> dict:
         "generation": generation,
         "sources": sources,
         "hallucination_retry_count": retry_count,
+        "generation_truncated": generation_truncated,
     }

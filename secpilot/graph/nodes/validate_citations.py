@@ -24,13 +24,23 @@ from utils.log_utils import log
 
 MARKER_RE = re.compile(r"\[来源[:：]\s*([^\]\n]+)\]")
 _SENTENCE_RE = re.compile(r"(?<=[。！？!?；;\n])")
-_VERSION_RE = re.compile(r"(?<![\w.])v?(\d+(?:\.\d+){1,3})(?![\w.])", re.IGNORECASE)
+_VERSION_TOKEN = r"\d+(?:\.\d+){1,3}(?:-[0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*)?"
+_VERSION_RE = re.compile(rf"(?<![\w.])v?({_VERSION_TOKEN})(?![\w.])", re.IGNORECASE)
+_CPE_RE = re.compile(r"cpe:2\.3:", re.IGNORECASE)
 _FIELD_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
     "cvss_score": (
         re.compile(r"CVSS(?:[^0-9\n。；]{0,16})?(\d+(?:\.\d+)?)", re.IGNORECASE),
     ),
+    # EPSS 是 0–1 概率。只接受明确的分数写法，绝不跨过“30 天”等文字
+    # 去抓后面的年份或百分位；1.0000 与 1.0 同义，均允许。
     "epss_score": (
-        re.compile(r"EPSS(?:[^0-9\n。；]{0,16})?(\d+(?:\.\d+)?)", re.IGNORECASE),
+        re.compile(
+            r"(?<!\w)EPSS(?!\w)"
+            r"(?:\s*(?:分数|分值|值|score|probability))?"
+            r"\s*(?:为|是|[:：=])?\s*"
+            r"(0(?:\.\d+)?|1\.0+)(?![\d.%]|\s*(?:天|百分位|percentile|日期))",
+            re.IGNORECASE,
+        ),
     ),
     "published_date": (
         re.compile(r"(?:发布日期|发布时间|published)\s*(?:为|是|[:：=])?\s*(\d{4}-\d{2}-\d{2})", re.IGNORECASE),
@@ -83,7 +93,138 @@ def _base_identifier(identifier: str) -> str:
 
 def _versions(value: Any) -> set[str]:
     text = str(value or "")
+    # CPE 的 ``cpe:2.3`` 是格式标识，不是漏洞版本；更不能从 CPE 的版本段
+    # 猜测影响范围。显式结构化版本字段由调用方单独保证。
+    if _CPE_RE.search(text):
+        return set()
     return {match.group(1) for match in _VERSION_RE.finditer(text)}
+
+
+def _version_entries(value: Any) -> list[str]:
+    if value is None or value == "":
+        return []
+    items = value if isinstance(value, (list, tuple, set)) else [value]
+    return [
+        str(item).strip()
+        for item in items
+        if item is not None and str(item).strip() and not _CPE_RE.search(str(item))
+    ]
+
+
+def _compare_versions(left: str, right: str) -> int | None:
+    """比较常见 NVD 版本号，支持 ``2.0-beta9`` 这类预发布后缀。"""
+    def parse(value: str) -> tuple[list[int], list[tuple[int, Any]]] | None:
+        match = re.fullmatch(
+            r"v?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z]+(?:[.-][0-9A-Za-z]+)*))?",
+            value.strip(),
+            re.IGNORECASE,
+        )
+        if not match:
+            return None
+        numbers = [int(part) for part in match.group(1).split(".")]
+        suffix = match.group(2)
+        pre: list[tuple[int, Any]] = []
+        if suffix:
+            for part in re.split(r"[.-]", suffix):
+                pre.append((0, int(part)) if part.isdigit() else (1, part.lower()))
+        return numbers, pre
+
+    left_parsed = parse(left)
+    right_parsed = parse(right)
+    if left_parsed is None or right_parsed is None:
+        return None
+    left_numbers, left_pre = left_parsed
+    right_numbers, right_pre = right_parsed
+    width = max(len(left_numbers), len(right_numbers))
+    left_numbers += [0] * (width - len(left_numbers))
+    right_numbers += [0] * (width - len(right_numbers))
+    if left_numbers != right_numbers:
+        return 1 if left_numbers > right_numbers else -1
+    if not left_pre or not right_pre:
+        if left_pre == right_pre:
+            return 0
+        return -1 if left_pre else 1
+    for left_part, right_part in zip(left_pre, right_pre):
+        if left_part != right_part:
+            return 1 if left_part > right_part else -1
+    if len(left_pre) == len(right_pre):
+        return 0
+    return 1 if len(left_pre) > len(right_pre) else -1
+
+
+def _without_exclusions(text: str) -> str:
+    return re.split(r"(?:不含|不包括|except|excluding)\s*[:：]?", text, maxsplit=1, flags=re.IGNORECASE)[0]
+
+
+def _version_covered(version: str, expression: str) -> bool | None:
+    """判断版本是否被一个结构化表达式覆盖；无法可靠解析时返回 None。"""
+    expression = _without_exclusions(str(expression or "")).strip().rstrip("。；; （([：:")
+    if not expression or _CPE_RE.search(expression):
+        return None
+    range_match = re.fullmatch(
+        rf"v?({_VERSION_TOKEN})\s*(?:through|to|至|到|~|–|—)\s*v?({_VERSION_TOKEN})",
+        expression,
+        re.IGNORECASE,
+    )
+    if range_match:
+        lower = _compare_versions(version, range_match.group(1))
+        upper = _compare_versions(version, range_match.group(2))
+        if lower is None or upper is None:
+            return None
+        return lower >= 0 and upper <= 0
+    combined_bounds_match = re.fullmatch(
+        rf"(>=|>)\s*v?({_VERSION_TOKEN})\s+(<=|<)\s*v?({_VERSION_TOKEN})",
+        expression,
+        re.IGNORECASE,
+    )
+    if combined_bounds_match:
+        lower = _compare_versions(version, combined_bounds_match.group(2))
+        upper = _compare_versions(version, combined_bounds_match.group(4))
+        if lower is None or upper is None:
+            return None
+        lower_ok = lower >= 0 if combined_bounds_match.group(1) == ">=" else lower > 0
+        upper_ok = upper <= 0 if combined_bounds_match.group(3) == "<=" else upper < 0
+        return lower_ok and upper_ok
+    lower_bound_match = re.fullmatch(
+        r"(?:>=|from)\s*v?({_VERSION_TOKEN})", expression, re.IGNORECASE
+    )
+    if lower_bound_match:
+        compared = _compare_versions(version, lower_bound_match.group(1))
+        return None if compared is None else compared >= 0
+    upper_bound_match = re.fullmatch(
+        r"(?:<=|up\s+to)\s*v?({_VERSION_TOKEN})", expression, re.IGNORECASE
+    )
+    if upper_bound_match:
+        compared = _compare_versions(version, upper_bound_match.group(1))
+        return None if compared is None else compared <= 0
+    before_match = re.fullmatch(
+        rf"(?:before|prior\s+to|earlier\s+than|<)\s*v?({_VERSION_TOKEN})",
+        expression,
+        re.IGNORECASE,
+    )
+    if before_match:
+        compared = _compare_versions(version, before_match.group(1))
+        return None if compared is None else compared < 0
+    exact = re.fullmatch(rf"v?({_VERSION_TOKEN})", expression, re.IGNORECASE)
+    if exact:
+        compared = _compare_versions(version, exact.group(1))
+        return None if compared is None else compared == 0
+    # 多个明确版本用逗号/分号/中文顿号列出。
+    parts = [part.strip() for part in re.split(r"[,，;；、]", expression) if part.strip()]
+    if parts and all(re.fullmatch(rf"v?{_VERSION_TOKEN}", part, re.IGNORECASE) for part in parts):
+        comparisons = [_compare_versions(version, part) for part in parts]
+        if any(item is None for item in comparisons):
+            return None
+        return any(item == 0 for item in comparisons)
+    return None
+
+
+def _affected_conflict_severity(version: str, expected: set[str]) -> str:
+    results = [_version_covered(version, expression) for expression in expected]
+    if any(result is True for result in results):
+        return ""
+    # 任一表达式无法可靠解析，就不能把版本差异升级为硬错误。
+    return "soft" if any(result is None for result in results) else "hard"
 
 
 def _context_field_values(
@@ -104,8 +245,9 @@ def _context_field_values(
         add(identifier, "cvss_score", source.get("cvss_score"))
         add(identifier, "epss_score", source.get("epss_score"))
         add(identifier, "published_date", source.get("published_date"))
-        for version in _versions(source.get("affected_versions") or source.get("snippet")):
-            add(identifier, "affected_versions", version)
+        # 绝不回退到 snippet：其中的 CVSS、EPSS、CPE、日期都会污染版本集合。
+        for expression in _version_entries(source.get("affected_versions")):
+            add(identifier, "affected_versions", expression)
 
     for document in as_document_list(documents):
         metadata = document.metadata or {}
@@ -115,12 +257,9 @@ def _context_field_values(
         add(identifier, "cvss_score", metadata.get("cvss_score"))
         add(identifier, "epss_score", metadata.get("epss_score"))
         add(identifier, "published_date", metadata.get("published_date"))
-        affected = metadata.get("affected_versions") or metadata.get("affected_products") or []
-        if isinstance(affected, str):
-            affected = [affected]
-        for item in affected:
-            for version in _versions(item):
-                add(identifier, "affected_versions", version)
+        # affected_products 是 CPE 产品清单，不是漏洞版本范围，显式排除。
+        for expression in _version_entries(metadata.get("affected_versions")):
+            add(identifier, "affected_versions", expression)
     return values
 
 
@@ -145,18 +284,23 @@ def _field_conflicts(
                 for pattern in patterns:
                     for match in pattern.finditer(sentence):
                         if field == "affected_versions":
-                            claimed.update(_versions(match.group(0)))
+                            # “不含 2.12.2”是范围说明，不应再被当成独立冲突值。
+                            claimed.update(_versions(_without_exclusions(match.group(0))))
                         else:
                             claimed.add(match.group(1))
                 for value in sorted(claimed - expected):
-                    conflicts.append(
-                        {
-                            "identifier": identifier,
-                            "field": field,
-                            "claimed": value,
-                            "expected": sorted(expected),
-                        }
-                    )
+                    conflict = {
+                        "identifier": identifier,
+                        "field": field,
+                        "claimed": value,
+                        "expected": sorted(expected),
+                    }
+                    if field == "affected_versions":
+                        severity = _affected_conflict_severity(value, expected)
+                        if not severity:
+                            continue
+                        conflict["severity"] = severity
+                    conflicts.append(conflict)
     return conflicts
 
 
@@ -240,9 +384,17 @@ def validate_citations(state: GraphState) -> dict:
         else:
             id_validation = "unavailable"
 
-    field_conflicts = _field_conflicts(
+    all_field_conflicts = _field_conflicts(
         answer, _context_field_values(sources, state.get("documents"))
     )
+    # 数值/日期以及可可靠解析的版本区间是硬冲突；无法可靠解析的版本
+    # 说明只记录警告，不触发重试或降级。
+    field_conflicts = [
+        item for item in all_field_conflicts if item.get("severity") != "soft"
+    ]
+    field_warnings = [
+        item for item in all_field_conflicts if item.get("severity") == "soft"
+    ]
     coverage, coverage_counts = _citation_coverage(answer)
     scrubbed_ids: list[str] = []
 
@@ -289,6 +441,7 @@ def validate_citations(state: GraphState) -> dict:
         "raw_hallucinated_ids": raw_hallucinated_ids,
         "raw_invalid_markers": raw_invalid_markers,
         "field_conflict": field_conflicts,
+        "field_warning": field_warnings,
         "citation_coverage": coverage,
         "citation_coverage_counts": coverage_counts,
         "retry_feedback": feedback,
