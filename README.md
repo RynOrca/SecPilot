@@ -65,28 +65,27 @@ flowchart LR
 
 ## 快速开始
 
-前置：Python 3.11+、Node 18+。
+前置：Python 3.11+、Node 18+（桌面端可选）。向量库使用 **Milvus Lite**，随 `pymilvus` 安装，不需要 Docker。
 
 ```powershell
-# 1. 向量库
-docker compose -f secpilot/docker-compose.yml up -d
-
-# 2. 依赖
+# 1. 依赖
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 
-# 3. 配置（按需填 LLM / 数据源 Key）
+# 2. 配置（按需填 LLM / 数据源 Key）
 Copy-Item secpilot\.env.example secpilot\.env
 
-# 4. 启动检索服务（独立仓库，默认 127.0.0.1:8765）
+# 3. 启动检索服务（独立仓库，默认 127.0.0.1:8765）
+#    Milvus Lite 使用本地 .db 文件，无需启动容器
+#    首次使用需按「用户按需下载与构建数据」灌库
 #    详见 secpilot-rag-core 的 README
 
-# 5. 启动主 API
+# 4. 启动主 API
 $env:PYTHONPATH = "$PWD\secpilot"
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
-# 6. 桌面端
+# 5. 桌面端
 cd frontend; npm install; npm start
 ```
 
@@ -174,7 +173,7 @@ git clone $lock.repository secpilot-rag-core
 git -C secpilot-rag-core checkout $lock.commit
 # 按 secpilot-rag-core/README.md 安装其依赖
 
-# 2) 入库 200 条可分发小语料（先启动 Milvus）
+# 2) 入库 200 条可分发小语料（Milvus Lite 无需启动服务）
 .\.venv\Scripts\python.exe secpilot-rag-core\scripts\ingest_security_jsonl.py `
   --input data\smoke_corpus\nvd.jsonl
 
@@ -199,7 +198,6 @@ secpilot/
 ├── core/           # 配置、LLM、嵌入、精排、切分、编号注册表
 ├── scripts/        # NVD / KEV / EPSS / ATT&CK / CWE / CAPEC 同步与语料导出
 ├── tests/          # pytest 用例
-├── docker-compose.yml
 └── .env.example
 frontend/           # Electron 桌面端（main / preload / renderer）
 eval/               # 评测脚本与 100 题黄金集
