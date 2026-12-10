@@ -46,6 +46,104 @@ SOURCE_TYPE_BY_FILE: dict[str, str] = {
 #: 可以出现在 expected_sources 里的 source_type 前缀（epss 不参与语义召回）
 QUALIFIABLE_TYPES: tuple[str, ...] = ("nvd", "kev", "cwe", "capec", "attack")
 
+#: 每种来源只接受自己 schema 里的主实体字段。不能把 nvd:CWE-506 当成
+#: nvd:CVE-... 行上的 cwe_id 别名；那会让同一条文档被重复计为两个期望源。
+SOURCE_ID_FIELDS: dict[str, tuple[str, ...]] = {
+    "nvd": ("cve_id",),
+    "kev": ("cve_id",),
+    "cwe": ("cwe_id",),
+    "capec": ("capec_id",),
+    "attack": ("attack_technique_id",),
+    "epss": ("cve_id",),
+}
+
+
+def _metadata_values(metadata: dict[str, Any], fields: tuple[str, ...]) -> set[str]:
+    values: set[str] = set()
+    for field in fields:
+        raw = metadata.get(field)
+        items = raw if isinstance(raw, (list, tuple, set)) else [raw]
+        for item in items:
+            normalized = normalize_id(item)
+            if normalized:
+                values.add(normalized)
+    return values
+
+
+def source_matches(
+    metadata: dict[str, Any],
+    source_type: str | None,
+    source_id: str,
+) -> bool:
+    """schema-aware 来源匹配；ATT&CK 使用 attack_technique_id，不猜 doc_key。"""
+    metadata = metadata or {}
+    normalized_id = normalize_id(source_id)
+    if not normalized_id:
+        return False
+    actual_type = str(metadata.get("source_type") or "").lower()
+    if source_type and actual_type and actual_type != source_type:
+        return False
+    if source_type:
+        fields = SOURCE_ID_FIELDS.get(source_type)
+        if fields:
+            return normalized_id in _metadata_values(metadata, fields)
+    # 裸编号或未知来源类型：允许所有实体字段，并兼容 doc_key 的第二段。
+    if normalized_id in _metadata_values(metadata, METADATA_ID_FIELDS):
+        return True
+    doc_key = str(metadata.get("doc_key") or "")
+    parts = doc_key.split(":")
+    return len(parts) >= 2 and normalize_id(parts[1]) == normalized_id
+
+
+def build_source_index(
+    docs: dict[str, dict[str, Any]],
+) -> dict[tuple[str | None, str], set[str]]:
+    """预建 ``(source_type, id) -> doc_keys`` 索引，避免全语料逐源扫描。"""
+    index: dict[tuple[str | None, str], set[str]] = {}
+    for doc_key, doc in docs.items():
+        metadata = doc.get("metadata") or {}
+        actual_type = str(metadata.get("source_type") or "").lower()
+        for source_type, fields in SOURCE_ID_FIELDS.items():
+            if actual_type and actual_type != source_type:
+                continue
+            for identifier in _metadata_values(metadata, fields):
+                index.setdefault((source_type, identifier), set()).add(doc_key)
+        for identifier in _metadata_values(metadata, METADATA_ID_FIELDS):
+            index.setdefault((None, identifier), set()).add(doc_key)
+    return index
+
+
+def audit_expected_sources(
+    item: dict[str, Any],
+    docs: dict[str, dict[str, Any]] | None = None,
+    source_index: dict[tuple[str | None, str], set[str]] | None = None,
+) -> dict[str, Any]:
+    """审计单题 expected_sources，返回不可解析项与解析详情。"""
+    if source_index is None:
+        source_index = build_source_index(docs or {})
+    details: list[dict[str, Any]] = []
+    invalid: list[str] = []
+    for raw in item.get("expected_sources") or []:
+        source_type, source_id = parse_source(raw)
+        matches = sorted(source_index.get((source_type, source_id), set()))
+        details.append(
+            {
+                "source": str(raw),
+                "source_type": source_type,
+                "source_id": source_id,
+                "matched_doc_keys": matches,
+                "status": "resolved" if matches else "invalid",
+            }
+        )
+        if not matches:
+            invalid.append(str(raw))
+    return {
+        "id": item.get("id"),
+        "expected_sources": [str(value) for value in item.get("expected_sources") or []],
+        "invalid_sources": invalid,
+        "details": details,
+    }
+
 
 def parse_source(value: Any) -> tuple[str | None, str]:
     """解析期望源：``kev:CVE-2021-44228`` -> ("kev", "CVE-2021-44228")；裸编号 -> (None, ID)。"""
@@ -159,7 +257,8 @@ def retrievable_pairs(directory: Path | None = None) -> set[str]:
         for payload in _iter_jsonl(path):
             metadata = payload.get("metadata") or {}
             actual_type = str(metadata.get("source_type") or source_type)
-            for identifier in _metadata_ids(metadata):
+            fields = SOURCE_ID_FIELDS.get(actual_type, METADATA_ID_FIELDS)
+            for identifier in _metadata_values(metadata, fields):
                 pairs.add(f"{actual_type}:{identifier}")
     return pairs
 

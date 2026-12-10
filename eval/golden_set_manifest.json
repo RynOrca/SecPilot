@@ -1,0 +1,10 @@
+{
+  "version": "2.0",
+  "file": "golden_set.jsonl",
+  "sha256": "dca6cbca58f53f8df1cebfaeeef6f8572a6ec630f47929dd06a8e34915f5841b",
+  "question_count": 100,
+  "expected_source_count": 155,
+  "source_audit": "golden_source_audit.json",
+  "frozen": true,
+  "notes": "Schema-aware source resolver; invalid expected sources removed without changing question text."
+}

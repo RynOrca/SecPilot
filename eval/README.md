@@ -8,8 +8,10 @@
 | --- | --- |
 | `golden_set.jsonl` | 100 条问答对（4 类 × 25），每条带 `key_facts`（自动判分点）与 `evidence`（回查语料的证据） |
 | `parts/` | 四个分片的原始构造结果（参数查询 / 原理解释 / 对比分析 / 故障排查） |
-| `merge_golden.py` | 合并分片 + 把 `expected_sources` 升级为 `type:ID` + 给英文判分点补中文别名 |
+| `merge_golden.py` | 合并分片 + 把 `expected_sources` 升级为 `type:ID` + 给英文判分点补中文别名；v2 已冻结，日常评测不要重跑 |
 | `fact_aliases.py` | 英文术语 → 常见中文译名（ATT&CK 缓解措施/战术等），用于判分点别名 |
+| `audit_golden_sources.py` | 按实体字段审计期望源；`--apply` 只清理非法来源，并生成 manifest / 审计报告 |
+| `golden_set_manifest.json` / `golden_source_audit.json` | Golden Set v2 的 SHA256、版本冻结记录与清洗明细 |
 | `validate_golden.py` | Golden Set 校验器：schema / 数量 / 类型分布 / 编号存在性 / evidence 回查 / key_facts 自洽 / 工具形态一致性 |
 | `corpus_utils.py` | 语料工具：可检索编号集合、全量注册表、doc_key 索引、evidence 校验、判分点匹配 |
 | `run_eval.py` | 评测执行器：检索层（直连 rag-core MCP）+ 生成层（主项目 `/chat/stream`），产出 `results/` |
@@ -36,7 +38,10 @@
 ```
 
 - `expected_sources`：只能放**可检索语料**里的编号（`nvd_subset_30d` / `kev` / `cwe` / `capec` / `attack`）。
-  合并时自动升级为 `source_type:编号`（如 `kev:CVE-2024-10441`），要求命中**指定来源类型**的 chunk——
+  合并时自动升级为 `source_type:ID`，按实体字段匹配：`nvd/kev/epss` 只认 `cve_id`，`cwe` 只认 `cwe_id`，
+  `capec` 只认 `capec_id`，`attack` 只认 `attack_technique_id`。因此 `attack:T1078` 可命中
+  `attack:attack-pattern--<uuid>` 的 chunk；`nvd:CWE-506` / `kev:CWE-78` 这类别名非法，清理后应改用
+  对应的 `cwe:CWE-*` 或真实的 `nvd/kev:CVE-*` 期望源。
   问 KEV 修复截止日期就必须召回 kev chunk，只召回 nvd chunk 不算命中。
   EPSS 是零向量、检索侧已排除语义召回，不能作为语义检索题的期望目标。
 - `expected_tool`：
@@ -48,6 +53,13 @@
 - `key_facts`：判分点，`value` 必须字面出现在 `ground_truth_answer` 里；可选 `aliases` 给出可接受的中文译名。
 - `evidence`：`field` 为 metadata 字段时 `value` 必须等于语料实际值；`field` 为 `page_content` 时 `value` 必须是正文子串。
 
+## Golden Set v2（已冻结）
+
+- 100 题、155 个 `expected_sources`；SHA256 见 `golden_set_manifest.json`。
+- 旧版有 16 条不可能满足的 `nvd:CWE-*` / `kev:CWE-*` 期望源，已删除；题面和其余字段未改。
+- 来源判分已改为实体字段匹配，旧版 `36/80` 因 ATT&CK `doc_key` 前缀匹配错误而失效。
+- 回归测试：`.venv\Scripts\python.exe -m pytest eval\test_judge_integrity.py -q`。
+
 ## 用法
 
 ```powershell
@@ -56,9 +68,12 @@ $py = if ($env:SECPILOT_PY) { $env:SECPILOT_PY } else { Join-Path $PWD ".venv\Sc
 # 0) 离线 smoke（不调用任何服务）
 & $py scripts\smoke.py
 
-# 1) 合并分片 + 校验 Golden Set（100 条 / 4 类各 25 / multi_hop >= 25）
-& $py eval\merge_golden.py
+# 1) 校验已冻结的 Golden Set v2（100 条 / 4 类各 25 / multi_hop >= 25）
+#    不要直接重跑 merge_golden.py 覆盖 v2；只有重建数据集时才需要合并分片。
 & $py eval\validate_golden.py
+
+# 1a) 可选：只读审计期望源（指向真实 export；--apply 会写入清洗结果和 manifest）
+& $py eval\audit_golden_sources.py --corpus-dir "D:\data\secpilot\export"
 
 # 2) 只做 4 个 MCP 工具连通性检查
 & $py eval\run_eval.py --only-tools

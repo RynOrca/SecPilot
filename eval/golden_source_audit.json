@@ -1,0 +1,2862 @@
+{
+  "audit_version": "2.0",
+  "golden_file": "golden_set.jsonl",
+  "corpus_dir": "D:\\data\\secpilot\\export",
+  "question_count": 100,
+  "expected_source_count": 155,
+  "before_sha256": "f83063cbea848455635d19fc8ade6560fc6eceb8f5fcf638678d31a71dd89097",
+  "after_sha256": "dca6cbca58f53f8df1cebfaeeef6f8572a6ec630f47929dd06a8e34915f5841b",
+  "removed_count": 16,
+  "removed": [
+    {
+      "id": "q061",
+      "source": "nvd:CWE-506"
+    },
+    {
+      "id": "q063",
+      "source": "nvd:CWE-918"
+    },
+    {
+      "id": "q064",
+      "source": "nvd:CWE-352"
+    },
+    {
+      "id": "q084",
+      "source": "kev:CWE-116"
+    },
+    {
+      "id": "q085",
+      "source": "kev:CWE-22"
+    },
+    {
+      "id": "q086",
+      "source": "kev:CWE-94"
+    },
+    {
+      "id": "q087",
+      "source": "kev:CWE-863"
+    },
+    {
+      "id": "q088",
+      "source": "kev:CWE-611"
+    },
+    {
+      "id": "q089",
+      "source": "kev:CWE-78"
+    },
+    {
+      "id": "q094",
+      "source": "nvd:CWE-20"
+    },
+    {
+      "id": "q095",
+      "source": "nvd:CWE-506"
+    },
+    {
+      "id": "q096",
+      "source": "nvd:CWE-269"
+    },
+    {
+      "id": "q097",
+      "source": "nvd:CWE-94"
+    },
+    {
+      "id": "q098",
+      "source": "nvd:CWE-770"
+    },
+    {
+      "id": "q099",
+      "source": "nvd:CWE-307"
+    },
+    {
+      "id": "q100",
+      "source": "nvd:CWE-346"
+    }
+  ],
+  "remaining_invalid": [],
+  "questions": [
+    {
+      "id": "q001",
+      "expected_sources": [
+        "nvd:CVE-2026-123218"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-123218",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-123218",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-123218:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q002",
+      "expected_sources": [
+        "nvd:CVE-2026-125181"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-125181",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-125181",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-125181:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q003",
+      "expected_sources": [
+        "nvd:CVE-2026-124444"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-124444",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-124444",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-124444:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q004",
+      "expected_sources": [
+        "nvd:CVE-2026-128337"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-128337",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-128337",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-128337:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q005",
+      "expected_sources": [
+        "nvd:CVE-2026-17362"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-17362",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-17362",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-17362:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q006",
+      "expected_sources": [
+        "nvd:CVE-2026-123890"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-123890",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-123890",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-123890:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q007",
+      "expected_sources": [
+        "nvd:CVE-2026-114713"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-114713",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-114713",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-114713:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q008",
+      "expected_sources": [
+        "kev:CVE-2024-10441"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2024-10441",
+          "source_type": "kev",
+          "source_id": "CVE-2024-10441",
+          "matched_doc_keys": [
+            "kev:CVE-2024-10441:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q009",
+      "expected_sources": [
+        "kev:CVE-2026-59310"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2026-59310",
+          "source_type": "kev",
+          "source_id": "CVE-2026-59310",
+          "matched_doc_keys": [
+            "kev:CVE-2026-59310:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q010",
+      "expected_sources": [
+        "kev:CVE-2026-20316"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2026-20316",
+          "source_type": "kev",
+          "source_id": "CVE-2026-20316",
+          "matched_doc_keys": [
+            "kev:CVE-2026-20316:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q011",
+      "expected_sources": [
+        "kev:CVE-2026-45659"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2026-45659",
+          "source_type": "kev",
+          "source_id": "CVE-2026-45659",
+          "matched_doc_keys": [
+            "kev:CVE-2026-45659:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q012",
+      "expected_sources": [
+        "kev:CVE-2024-53704"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2024-53704",
+          "source_type": "kev",
+          "source_id": "CVE-2024-53704",
+          "matched_doc_keys": [
+            "kev:CVE-2024-53704:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q013",
+      "expected_sources": [
+        "nvd:CVE-2026-129448"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-129448",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-129448",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-129448:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q014",
+      "expected_sources": [
+        "nvd:CVE-2026-133968"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-133968",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-133968",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-133968:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q015",
+      "expected_sources": [
+        "kev:CVE-2023-27997"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2023-27997",
+          "source_type": "kev",
+          "source_id": "CVE-2023-27997",
+          "matched_doc_keys": [
+            "kev:CVE-2023-27997:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q016",
+      "expected_sources": [
+        "kev:CVE-2024-4577"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2024-4577",
+          "source_type": "kev",
+          "source_id": "CVE-2024-4577",
+          "matched_doc_keys": [
+            "kev:CVE-2024-4577:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q017",
+      "expected_sources": [
+        "cwe:CWE-79"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-79",
+          "source_type": "cwe",
+          "source_id": "CWE-79",
+          "matched_doc_keys": [
+            "cwe:CWE-79:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q018",
+      "expected_sources": [
+        "cwe:CWE-502"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-502",
+          "source_type": "cwe",
+          "source_id": "CWE-502",
+          "matched_doc_keys": [
+            "cwe:CWE-502:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q019",
+      "expected_sources": [
+        "cwe:CWE-22"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-22",
+          "source_type": "cwe",
+          "source_id": "CWE-22",
+          "matched_doc_keys": [
+            "cwe:CWE-22:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q020",
+      "expected_sources": [
+        "capec:CAPEC-1"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-1",
+          "source_type": "capec",
+          "source_id": "CAPEC-1",
+          "matched_doc_keys": [
+            "capec:CAPEC-1:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q021",
+      "expected_sources": [
+        "attack:T1055.011"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1055.011",
+          "source_type": "attack",
+          "source_id": "T1055.011",
+          "matched_doc_keys": [
+            "attack:attack-pattern--0042a9f5-f053-4769-b3ef-9ad018dfa298"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q022",
+      "expected_sources": [
+        "attack:T1047"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1047",
+          "source_type": "attack",
+          "source_id": "T1047",
+          "matched_doc_keys": [
+            "attack:attack-pattern--01a5a209-b94c-450b-b7f9-946497d91055"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q023",
+      "expected_sources": [
+        "nvd:CVE-2026-118383"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-118383",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-118383",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-118383:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q024",
+      "expected_sources": [
+        "kev:CVE-2024-9474"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2024-9474",
+          "source_type": "kev",
+          "source_id": "CVE-2024-9474",
+          "matched_doc_keys": [
+            "kev:CVE-2024-9474:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q025",
+      "expected_sources": [
+        "kev:CVE-2019-11510"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2019-11510",
+          "source_type": "kev",
+          "source_id": "CVE-2019-11510",
+          "matched_doc_keys": [
+            "kev:CVE-2019-11510:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q026",
+      "expected_sources": [
+        "cwe:CWE-787"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-787",
+          "source_type": "cwe",
+          "source_id": "CWE-787",
+          "matched_doc_keys": [
+            "cwe:CWE-787:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q027",
+      "expected_sources": [
+        "cwe:CWE-89",
+        "capec:CAPEC-66"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-89",
+          "source_type": "cwe",
+          "source_id": "CWE-89",
+          "matched_doc_keys": [
+            "cwe:CWE-89:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "capec:CAPEC-66",
+          "source_type": "capec",
+          "source_id": "CAPEC-66",
+          "matched_doc_keys": [
+            "capec:CAPEC-66:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q028",
+      "expected_sources": [
+        "cwe:CWE-918"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-918",
+          "source_type": "cwe",
+          "source_id": "CWE-918",
+          "matched_doc_keys": [
+            "cwe:CWE-918:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q029",
+      "expected_sources": [
+        "cwe:CWE-22"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-22",
+          "source_type": "cwe",
+          "source_id": "CWE-22",
+          "matched_doc_keys": [
+            "cwe:CWE-22:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q030",
+      "expected_sources": [
+        "cwe:CWE-78"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-78",
+          "source_type": "cwe",
+          "source_id": "CWE-78",
+          "matched_doc_keys": [
+            "cwe:CWE-78:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q031",
+      "expected_sources": [
+        "cwe:CWE-352"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-352",
+          "source_type": "cwe",
+          "source_id": "CWE-352",
+          "matched_doc_keys": [
+            "cwe:CWE-352:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q032",
+      "expected_sources": [
+        "cwe:CWE-798"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-798",
+          "source_type": "cwe",
+          "source_id": "CWE-798",
+          "matched_doc_keys": [
+            "cwe:CWE-798:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q033",
+      "expected_sources": [
+        "cwe:CWE-117"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-117",
+          "source_type": "cwe",
+          "source_id": "CWE-117",
+          "matched_doc_keys": [
+            "cwe:CWE-117:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q034",
+      "expected_sources": [
+        "cwe:CWE-732"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-732",
+          "source_type": "cwe",
+          "source_id": "CWE-732",
+          "matched_doc_keys": [
+            "cwe:CWE-732:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q035",
+      "expected_sources": [
+        "cwe:CWE-1395"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "cwe:CWE-1395",
+          "source_type": "cwe",
+          "source_id": "CWE-1395",
+          "matched_doc_keys": [
+            "cwe:CWE-1395:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q036",
+      "expected_sources": [
+        "capec:CAPEC-66"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-66",
+          "source_type": "capec",
+          "source_id": "CAPEC-66",
+          "matched_doc_keys": [
+            "capec:CAPEC-66:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q037",
+      "expected_sources": [
+        "capec:CAPEC-63"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-63",
+          "source_type": "capec",
+          "source_id": "CAPEC-63",
+          "matched_doc_keys": [
+            "capec:CAPEC-63:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q038",
+      "expected_sources": [
+        "capec:CAPEC-62"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-62",
+          "source_type": "capec",
+          "source_id": "CAPEC-62",
+          "matched_doc_keys": [
+            "capec:CAPEC-62:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q039",
+      "expected_sources": [
+        "capec:CAPEC-126"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-126",
+          "source_type": "capec",
+          "source_id": "CAPEC-126",
+          "matched_doc_keys": [
+            "capec:CAPEC-126:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q040",
+      "expected_sources": [
+        "capec:CAPEC-88"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-88",
+          "source_type": "capec",
+          "source_id": "CAPEC-88",
+          "matched_doc_keys": [
+            "capec:CAPEC-88:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q041",
+      "expected_sources": [
+        "capec:CAPEC-98",
+        "attack:T1566"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-98",
+          "source_type": "capec",
+          "source_id": "CAPEC-98",
+          "matched_doc_keys": [
+            "capec:CAPEC-98:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1566",
+          "source_type": "attack",
+          "source_id": "T1566",
+          "matched_doc_keys": [
+            "attack:attack-pattern--a62a8db3-f23a-4d8f-afd6-9dbc77e7813b"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q042",
+      "expected_sources": [
+        "capec:CAPEC-664"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-664",
+          "source_type": "capec",
+          "source_id": "CAPEC-664",
+          "matched_doc_keys": [
+            "capec:CAPEC-664:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q043",
+      "expected_sources": [
+        "attack:T1003"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1003",
+          "source_type": "attack",
+          "source_id": "T1003",
+          "matched_doc_keys": [
+            "attack:attack-pattern--0a3ead4e-6d47-4ccb-854c-a6a4f9d96b22"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q044",
+      "expected_sources": [
+        "attack:T1055"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1055",
+          "source_type": "attack",
+          "source_id": "T1055",
+          "matched_doc_keys": [
+            "attack:attack-pattern--43e7dc91-05b2-474c-b9ac-2ed4fe101f4d"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q045",
+      "expected_sources": [
+        "attack:T1566"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1566",
+          "source_type": "attack",
+          "source_id": "T1566",
+          "matched_doc_keys": [
+            "attack:attack-pattern--a62a8db3-f23a-4d8f-afd6-9dbc77e7813b"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q046",
+      "expected_sources": [
+        "attack:T1068"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1068",
+          "source_type": "attack",
+          "source_id": "T1068",
+          "matched_doc_keys": [
+            "attack:attack-pattern--b21c3b2d-02e6-45b1-980b-e69051040839"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q047",
+      "expected_sources": [
+        "attack:T1195"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1195",
+          "source_type": "attack",
+          "source_id": "T1195",
+          "matched_doc_keys": [
+            "attack:attack-pattern--3f18edba-28f4-4bb9-82c3-8aa60dcac5f7"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q048",
+      "expected_sources": [
+        "attack:T1055.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1055.001",
+          "source_type": "attack",
+          "source_id": "T1055.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--f4599aa0-4f85-4a32-80ea-fc39dc965945"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q049",
+      "expected_sources": [
+        "attack:T1566.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1566.001",
+          "source_type": "attack",
+          "source_id": "T1566.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--2e34237d-8574-43f6-aace-ae2915de8597"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q050",
+      "expected_sources": [
+        "attack:T1584.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1584.001",
+          "source_type": "attack",
+          "source_id": "T1584.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--f9cc4d06-775f-4ee1-b401-4e2cc0da30ba"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q051",
+      "expected_sources": [
+        "kev:CVE-2021-44228",
+        "nvd:CVE-2021-44228",
+        "nvd:CVE-2024-3094"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2021-44228",
+          "source_type": "kev",
+          "source_id": "CVE-2021-44228",
+          "matched_doc_keys": [
+            "kev:CVE-2021-44228:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2021-44228",
+          "source_type": "nvd",
+          "source_id": "CVE-2021-44228",
+          "matched_doc_keys": [
+            "nvd:CVE-2021-44228:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2024-3094",
+          "source_type": "nvd",
+          "source_id": "CVE-2024-3094",
+          "matched_doc_keys": [
+            "nvd:CVE-2024-3094:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q052",
+      "expected_sources": [
+        "nvd:CVE-2026-111286",
+        "nvd:CVE-2026-119934"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-111286",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-111286",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-111286:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-119934",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-119934",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-119934:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q053",
+      "expected_sources": [
+        "nvd:CVE-2026-123637",
+        "nvd:CVE-2026-129956"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-123637",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-123637",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-123637:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-129956",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-129956",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-129956:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q054",
+      "expected_sources": [
+        "nvd:CVE-2026-90436",
+        "nvd:CVE-2026-115338"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-90436",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-90436",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-90436:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-115338",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-115338",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-115338:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q055",
+      "expected_sources": [
+        "nvd:CVE-2026-114938",
+        "nvd:CVE-2026-129289"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-114938",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-114938",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-114938:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-129289",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-129289",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-129289:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q056",
+      "expected_sources": [
+        "kev:CVE-2021-44228",
+        "nvd:CVE-2021-44228"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2021-44228",
+          "source_type": "kev",
+          "source_id": "CVE-2021-44228",
+          "matched_doc_keys": [
+            "kev:CVE-2021-44228:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2021-44228",
+          "source_type": "nvd",
+          "source_id": "CVE-2021-44228",
+          "matched_doc_keys": [
+            "nvd:CVE-2021-44228:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q057",
+      "expected_sources": [
+        "kev:CVE-2026-114713",
+        "nvd:CVE-2026-114713"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2026-114713",
+          "source_type": "kev",
+          "source_id": "CVE-2026-114713",
+          "matched_doc_keys": [
+            "kev:CVE-2026-114713:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-114713",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-114713",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-114713:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q058",
+      "expected_sources": [
+        "kev:CVE-2026-123218",
+        "nvd:CVE-2026-123218"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2026-123218",
+          "source_type": "kev",
+          "source_id": "CVE-2026-123218",
+          "matched_doc_keys": [
+            "kev:CVE-2026-123218:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-123218",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-123218",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-123218:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q059",
+      "expected_sources": [
+        "kev:CVE-2026-133323",
+        "nvd:CVE-2026-133323"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2026-133323",
+          "source_type": "kev",
+          "source_id": "CVE-2026-133323",
+          "matched_doc_keys": [
+            "kev:CVE-2026-133323:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-133323",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-133323",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-133323:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q060",
+      "expected_sources": [
+        "kev:CVE-2026-139934",
+        "nvd:CVE-2026-139934"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "kev:CVE-2026-139934",
+          "source_type": "kev",
+          "source_id": "CVE-2026-139934",
+          "matched_doc_keys": [
+            "kev:CVE-2026-139934:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-139934",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-139934",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-139934:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q061",
+      "expected_sources": [
+        "nvd:CVE-2024-3094",
+        "cwe:CWE-506",
+        "nvd:CWE-506"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-506"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2024-3094",
+          "source_type": "nvd",
+          "source_id": "CVE-2024-3094",
+          "matched_doc_keys": [
+            "nvd:CVE-2024-3094:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-506",
+          "source_type": "cwe",
+          "source_id": "CWE-506",
+          "matched_doc_keys": [
+            "cwe:CWE-506:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-506",
+          "source_type": "nvd",
+          "source_id": "CWE-506",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "q062",
+      "expected_sources": [
+        "nvd:CVE-2021-44228",
+        "cwe:CWE-917"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2021-44228",
+          "source_type": "nvd",
+          "source_id": "CVE-2021-44228",
+          "matched_doc_keys": [
+            "nvd:CVE-2021-44228:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-917",
+          "source_type": "cwe",
+          "source_id": "CWE-917",
+          "matched_doc_keys": [
+            "cwe:CWE-917:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q063",
+      "expected_sources": [
+        "nvd:CVE-2026-119431",
+        "cwe:CWE-918",
+        "nvd:CWE-918"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-918"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-119431",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-119431",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-119431:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-918",
+          "source_type": "cwe",
+          "source_id": "CWE-918",
+          "matched_doc_keys": [
+            "cwe:CWE-918:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-918",
+          "source_type": "nvd",
+          "source_id": "CWE-918",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "q064",
+      "expected_sources": [
+        "nvd:CVE-2026-125850",
+        "cwe:CWE-352",
+        "nvd:CWE-352"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-352"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-125850",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-125850",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-125850:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-352",
+          "source_type": "cwe",
+          "source_id": "CWE-352",
+          "matched_doc_keys": [
+            "cwe:CWE-352:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-352",
+          "source_type": "nvd",
+          "source_id": "CWE-352",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "q065",
+      "expected_sources": [
+        "capec:CAPEC-1",
+        "attack:T1574.010"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-1",
+          "source_type": "capec",
+          "source_id": "CAPEC-1",
+          "matched_doc_keys": [
+            "capec:CAPEC-1:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1574.010",
+          "source_type": "attack",
+          "source_id": "T1574.010",
+          "matched_doc_keys": [
+            "attack:attack-pattern--9e8b28c9-35fe-48ac-a14d-e6cc032dcbcd"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q066",
+      "expected_sources": [
+        "capec:CAPEC-112",
+        "attack:T1110"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-112",
+          "source_type": "capec",
+          "source_id": "CAPEC-112",
+          "matched_doc_keys": [
+            "capec:CAPEC-112:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1110",
+          "source_type": "attack",
+          "source_id": "T1110",
+          "matched_doc_keys": [
+            "attack:attack-pattern--a93494bb-4b80-4ea1-8695-3236a49916fd"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q067",
+      "expected_sources": [
+        "capec:CAPEC-125",
+        "attack:T1498.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-125",
+          "source_type": "capec",
+          "source_id": "CAPEC-125",
+          "matched_doc_keys": [
+            "capec:CAPEC-125:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1498.001",
+          "source_type": "attack",
+          "source_id": "T1498.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--0bda01d5-4c1d-4062-8ee2-6872334383c3"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q068",
+      "expected_sources": [
+        "capec:CAPEC-11",
+        "attack:T1036.006"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "capec:CAPEC-11",
+          "source_type": "capec",
+          "source_id": "CAPEC-11",
+          "matched_doc_keys": [
+            "capec:CAPEC-11:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1036.006",
+          "source_type": "attack",
+          "source_id": "T1036.006",
+          "matched_doc_keys": [
+            "attack:attack-pattern--e51137a5-1cdc-499e-911a-abaedaa5ac86"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q069",
+      "expected_sources": [
+        "attack:T1055.011",
+        "attack:T1055.014"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1055.011",
+          "source_type": "attack",
+          "source_id": "T1055.011",
+          "matched_doc_keys": [
+            "attack:attack-pattern--0042a9f5-f053-4769-b3ef-9ad018dfa298"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1055.014",
+          "source_type": "attack",
+          "source_id": "T1055.014",
+          "matched_doc_keys": [
+            "attack:attack-pattern--98be40f2-c86b-4ade-b6fc-4964932040e5"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q070",
+      "expected_sources": [
+        "attack:T1110",
+        "attack:T1498.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1110",
+          "source_type": "attack",
+          "source_id": "T1110",
+          "matched_doc_keys": [
+            "attack:attack-pattern--a93494bb-4b80-4ea1-8695-3236a49916fd"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1498.001",
+          "source_type": "attack",
+          "source_id": "T1498.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--0bda01d5-4c1d-4062-8ee2-6872334383c3"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q071",
+      "expected_sources": [
+        "attack:T1055.009",
+        "attack:T1055.008"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1055.009",
+          "source_type": "attack",
+          "source_id": "T1055.009",
+          "matched_doc_keys": [
+            "attack:attack-pattern--d201d4cc-214d-4a74-a1ba-b3fa09fd4591"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1055.008",
+          "source_type": "attack",
+          "source_id": "T1055.008",
+          "matched_doc_keys": [
+            "attack:attack-pattern--ea016b56-ae0e-47fe-967a-cc0ad51af67f"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q072",
+      "expected_sources": [
+        "attack:T1574.010",
+        "attack:T1036.006"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1574.010",
+          "source_type": "attack",
+          "source_id": "T1574.010",
+          "matched_doc_keys": [
+            "attack:attack-pattern--9e8b28c9-35fe-48ac-a14d-e6cc032dcbcd"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1036.006",
+          "source_type": "attack",
+          "source_id": "T1036.006",
+          "matched_doc_keys": [
+            "attack:attack-pattern--e51137a5-1cdc-499e-911a-abaedaa5ac86"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q073",
+      "expected_sources": [
+        "nvd:CVE-2026-115338",
+        "nvd:CVE-2026-106023"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-115338",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-115338",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-115338:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-106023",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-106023",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-106023:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q074",
+      "expected_sources": [
+        "nvd:CVE-2026-95517",
+        "nvd:CVE-2026-114938"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-95517",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-95517",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-95517:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-114938",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-114938",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-114938:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q075",
+      "expected_sources": [
+        "nvd:CVE-2026-130770",
+        "nvd:CVE-2026-129289"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-130770",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-130770",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-130770:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CVE-2026-129289",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-129289",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-129289:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q076",
+      "expected_sources": [
+        "attack:T1055"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1055",
+          "source_type": "attack",
+          "source_id": "T1055",
+          "matched_doc_keys": [
+            "attack:attack-pattern--43e7dc91-05b2-474c-b9ac-2ed4fe101f4d"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q077",
+      "expected_sources": [
+        "attack:T1053.005"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1053.005",
+          "source_type": "attack",
+          "source_id": "T1053.005",
+          "matched_doc_keys": [
+            "attack:attack-pattern--005a06c6-14bf-4118-afa0-ebcd8aebb0c9"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q078",
+      "expected_sources": [
+        "attack:T1003.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1003.001",
+          "source_type": "attack",
+          "source_id": "T1003.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--65f2d882-3f41-4d48-8a06-29af77ec9f90"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q079",
+      "expected_sources": [
+        "attack:T1021.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1021.001",
+          "source_type": "attack",
+          "source_id": "T1021.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--eb062747-2193-45de-8fa2-e62549c37ddf"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q080",
+      "expected_sources": [
+        "attack:T1566"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1566",
+          "source_type": "attack",
+          "source_id": "T1566",
+          "matched_doc_keys": [
+            "attack:attack-pattern--a62a8db3-f23a-4d8f-afd6-9dbc77e7813b"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q081",
+      "expected_sources": [
+        "attack:T1195.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1195.001",
+          "source_type": "attack",
+          "source_id": "T1195.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--191cc6af-1bb2-4344-ab5f-28e496638720"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q082",
+      "expected_sources": [
+        "attack:T1486"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1486",
+          "source_type": "attack",
+          "source_id": "T1486",
+          "matched_doc_keys": [
+            "attack:attack-pattern--b80d107d-fa0d-4b60-9684-b0433e8bdba0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q083",
+      "expected_sources": [
+        "attack:T1059.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "attack:T1059.001",
+          "source_type": "attack",
+          "source_id": "T1059.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--970a3432-3237-47ad-bcca-7d8cbb217736"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q084",
+      "expected_sources": [
+        "kev:CVE-2024-10441",
+        "cwe:CWE-116",
+        "kev:CWE-116"
+      ],
+      "invalid_sources": [
+        "kev:CWE-116"
+      ],
+      "details": [
+        {
+          "source": "kev:CVE-2024-10441",
+          "source_type": "kev",
+          "source_id": "CVE-2024-10441",
+          "matched_doc_keys": [
+            "kev:CVE-2024-10441:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-116",
+          "source_type": "cwe",
+          "source_id": "CWE-116",
+          "matched_doc_keys": [
+            "cwe:CWE-116:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "kev:CWE-116",
+          "source_type": "kev",
+          "source_id": "CWE-116",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "q085",
+      "expected_sources": [
+        "kev:CVE-2026-59310",
+        "cwe:CWE-22",
+        "kev:CWE-22"
+      ],
+      "invalid_sources": [
+        "kev:CWE-22"
+      ],
+      "details": [
+        {
+          "source": "kev:CVE-2026-59310",
+          "source_type": "kev",
+          "source_id": "CVE-2026-59310",
+          "matched_doc_keys": [
+            "kev:CVE-2026-59310:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-22",
+          "source_type": "cwe",
+          "source_id": "CWE-22",
+          "matched_doc_keys": [
+            "cwe:CWE-22:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "kev:CWE-22",
+          "source_type": "kev",
+          "source_id": "CWE-22",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "q086",
+      "expected_sources": [
+        "kev:CVE-2026-15410",
+        "cwe:CWE-94",
+        "kev:CWE-94"
+      ],
+      "invalid_sources": [
+        "kev:CWE-94"
+      ],
+      "details": [
+        {
+          "source": "kev:CVE-2026-15410",
+          "source_type": "kev",
+          "source_id": "CVE-2026-15410",
+          "matched_doc_keys": [
+            "kev:CVE-2026-15410:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-94",
+          "source_type": "cwe",
+          "source_id": "CWE-94",
+          "matched_doc_keys": [
+            "cwe:CWE-94:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "kev:CWE-94",
+          "source_type": "kev",
+          "source_id": "CWE-94",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "q087",
+      "expected_sources": [
+        "kev:CVE-2026-139934",
+        "cwe:CWE-863",
+        "kev:CWE-863"
+      ],
+      "invalid_sources": [
+        "kev:CWE-863"
+      ],
+      "details": [
+        {
+          "source": "kev:CVE-2026-139934",
+          "source_type": "kev",
+          "source_id": "CVE-2026-139934",
+          "matched_doc_keys": [
+            "kev:CVE-2026-139934:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-863",
+          "source_type": "cwe",
+          "source_id": "CWE-863",
+          "matched_doc_keys": [
+            "cwe:CWE-863:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "kev:CWE-863",
+          "source_type": "kev",
+          "source_id": "CWE-863",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "q088",
+      "expected_sources": [
+        "kev:CVE-2026-120705",
+        "cwe:CWE-611",
+        "kev:CWE-611"
+      ],
+      "invalid_sources": [
+        "kev:CWE-611"
+      ],
+      "details": [
+        {
+          "source": "kev:CVE-2026-120705",
+          "source_type": "kev",
+          "source_id": "CVE-2026-120705",
+          "matched_doc_keys": [
+            "kev:CVE-2026-120705:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-611",
+          "source_type": "cwe",
+          "source_id": "CWE-611",
+          "matched_doc_keys": [
+            "cwe:CWE-611:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "kev:CWE-611",
+          "source_type": "kev",
+          "source_id": "CWE-611",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "q089",
+      "expected_sources": [
+        "kev:CVE-2026-103406",
+        "cwe:CWE-78",
+        "kev:CWE-78"
+      ],
+      "invalid_sources": [
+        "kev:CWE-78"
+      ],
+      "details": [
+        {
+          "source": "kev:CVE-2026-103406",
+          "source_type": "kev",
+          "source_id": "CVE-2026-103406",
+          "matched_doc_keys": [
+            "kev:CVE-2026-103406:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "cwe:CWE-78",
+          "source_type": "cwe",
+          "source_id": "CWE-78",
+          "matched_doc_keys": [
+            "cwe:CWE-78:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "kev:CWE-78",
+          "source_type": "kev",
+          "source_id": "CWE-78",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        }
+      ]
+    },
+    {
+      "id": "q090",
+      "expected_sources": [
+        "CAPEC-112",
+        "T1110",
+        "CWE-330"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "CAPEC-112",
+          "source_type": null,
+          "source_id": "CAPEC-112",
+          "matched_doc_keys": [
+            "capec:CAPEC-112:0",
+            "cwe:CWE-326:0",
+            "cwe:CWE-330:0",
+            "cwe:CWE-521:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "T1110",
+          "source_type": null,
+          "source_id": "T1110",
+          "matched_doc_keys": [
+            "attack:attack-pattern--a93494bb-4b80-4ea1-8695-3236a49916fd",
+            "capec:CAPEC-112:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "CWE-330",
+          "source_type": null,
+          "source_id": "CWE-330",
+          "matched_doc_keys": [
+            "capec:CAPEC-112:0",
+            "capec:CAPEC-485:0",
+            "capec:CAPEC-59:0",
+            "cwe:CWE-1204:0",
+            "cwe:CWE-1241:0",
+            "cwe:CWE-330:0",
+            "cwe:CWE-331:0",
+            "cwe:CWE-334:0",
+            "cwe:CWE-335:0",
+            "cwe:CWE-338:0",
+            "cwe:CWE-340:0",
+            "cwe:CWE-344:0",
+            "kev:CVE-2020-1472:0",
+            "nvd:CVE-2026-116442:0",
+            "nvd:CVE-2026-124005:0",
+            "nvd:CVE-2026-128047:0",
+            "nvd:CVE-2026-130169:0",
+            "nvd:CVE-2026-130470:0",
+            "nvd:CVE-2026-130802:0",
+            "nvd:CVE-2026-55171:0",
+            "nvd:CVE-2026-63151:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q091",
+      "expected_sources": [
+        "CAPEC-163",
+        "T1566.001"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "CAPEC-163",
+          "source_type": null,
+          "source_id": "CAPEC-163",
+          "matched_doc_keys": [
+            "capec:CAPEC-163:0",
+            "cwe:CWE-451:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "T1566.001",
+          "source_type": null,
+          "source_id": "T1566.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--2e34237d-8574-43f6-aace-ae2915de8597",
+            "capec:CAPEC-163:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q092",
+      "expected_sources": [
+        "CAPEC-186",
+        "T1195.002",
+        "CWE-494"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "CAPEC-186",
+          "source_type": null,
+          "source_id": "CAPEC-186",
+          "matched_doc_keys": [
+            "capec:CAPEC-186:0",
+            "cwe:CWE-494:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "T1195.002",
+          "source_type": null,
+          "source_id": "T1195.002",
+          "matched_doc_keys": [
+            "attack:attack-pattern--bd369cd9-abb8-41ce-b5bb-fff23ee86c00",
+            "capec:CAPEC-186:0",
+            "capec:CAPEC-442:0",
+            "capec:CAPEC-443:0",
+            "capec:CAPEC-523:0",
+            "capec:CAPEC-669:0",
+            "capec:CAPEC-673:0",
+            "capec:CAPEC-678:0",
+            "capec:CAPEC-691:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "CWE-494",
+          "source_type": null,
+          "source_id": "CWE-494",
+          "matched_doc_keys": [
+            "capec:CAPEC-184:0",
+            "capec:CAPEC-185:0",
+            "capec:CAPEC-186:0",
+            "capec:CAPEC-187:0",
+            "capec:CAPEC-533:0",
+            "capec:CAPEC-538:0",
+            "capec:CAPEC-657:0",
+            "capec:CAPEC-662:0",
+            "capec:CAPEC-691:0",
+            "capec:CAPEC-692:0",
+            "capec:CAPEC-693:0",
+            "capec:CAPEC-695:0",
+            "cwe:CWE-494:0",
+            "cwe:CWE-79:0",
+            "kev:CVE-2021-44168:0",
+            "kev:CVE-2022-40799:0",
+            "kev:CVE-2025-15556:0",
+            "kev:CVE-2026-3502:0",
+            "nvd:CVE-2026-104657:0",
+            "nvd:CVE-2026-118462:0",
+            "nvd:CVE-2026-118789:0",
+            "nvd:CVE-2026-118791:0",
+            "nvd:CVE-2026-121688:0",
+            "nvd:CVE-2026-123053:0",
+            "nvd:CVE-2026-123054:0",
+            "nvd:CVE-2026-125958:0",
+            "nvd:CVE-2026-128909:0",
+            "nvd:CVE-2026-129891:0",
+            "nvd:CVE-2026-131810:0",
+            "nvd:CVE-2026-134438:0",
+            "nvd:CVE-2026-134630:0",
+            "nvd:CVE-2026-134638:0",
+            "nvd:CVE-2026-137191:0",
+            "nvd:CVE-2026-142474:0",
+            "nvd:CVE-2026-49963:0",
+            "nvd:CVE-2026-59110:0",
+            "nvd:CVE-2026-73864:0",
+            "nvd:CVE-2026-76818:0",
+            "nvd:CVE-2026-80364:0",
+            "nvd:CVE-2026-80453:0",
+            "nvd:CVE-2026-81233:0",
+            "nvd:CVE-2026-82138:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q093",
+      "expected_sources": [
+        "CAPEC-125",
+        "T1499",
+        "CWE-770"
+      ],
+      "invalid_sources": [],
+      "details": [
+        {
+          "source": "CAPEC-125",
+          "source_type": null,
+          "source_id": "CAPEC-125",
+          "matched_doc_keys": [
+            "capec:CAPEC-125:0",
+            "cwe:CWE-404:0",
+            "cwe:CWE-770:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "T1499",
+          "source_type": null,
+          "source_id": "T1499",
+          "matched_doc_keys": [
+            "attack:attack-pattern--c675646d-e204-4aa8-978d-e3d6d65885c4",
+            "capec:CAPEC-125:0",
+            "capec:CAPEC-131:0",
+            "capec:CAPEC-227:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "CWE-770",
+          "source_type": null,
+          "source_id": "CWE-770",
+          "matched_doc_keys": [
+            "capec:CAPEC-125:0",
+            "capec:CAPEC-130:0",
+            "capec:CAPEC-147:0",
+            "capec:CAPEC-197:0",
+            "capec:CAPEC-229:0",
+            "capec:CAPEC-230:0",
+            "capec:CAPEC-231:0",
+            "capec:CAPEC-469:0",
+            "capec:CAPEC-482:0",
+            "capec:CAPEC-486:0",
+            "capec:CAPEC-487:0",
+            "capec:CAPEC-488:0",
+            "capec:CAPEC-489:0",
+            "capec:CAPEC-490:0",
+            "capec:CAPEC-491:0",
+            "capec:CAPEC-493:0",
+            "capec:CAPEC-494:0",
+            "capec:CAPEC-495:0",
+            "capec:CAPEC-496:0",
+            "capec:CAPEC-528:0",
+            "cwe:CWE-1325:0",
+            "cwe:CWE-20:0",
+            "cwe:CWE-770:0",
+            "cwe:CWE-774:0",
+            "cwe:CWE-789:0",
+            "nvd:CVE-2025-62165:0",
+            "nvd:CVE-2026-102650:0",
+            "nvd:CVE-2026-104204:0",
+            "nvd:CVE-2026-107494:0",
+            "nvd:CVE-2026-112186:0",
+            "nvd:CVE-2026-112322:0",
+            "nvd:CVE-2026-113431:0",
+            "nvd:CVE-2026-114149:0",
+            "nvd:CVE-2026-114359:0",
+            "nvd:CVE-2026-115339:0",
+            "nvd:CVE-2026-115701:0",
+            "nvd:CVE-2026-116225:0",
+            "nvd:CVE-2026-116382:0",
+            "nvd:CVE-2026-118233:0",
+            "nvd:CVE-2026-118436:0",
+            "nvd:CVE-2026-118748:0",
+            "nvd:CVE-2026-118750:0",
+            "nvd:CVE-2026-119068:0",
+            "nvd:CVE-2026-119233:0",
+            "nvd:CVE-2026-119234:0",
+            "nvd:CVE-2026-119235:0",
+            "nvd:CVE-2026-119236:0",
+            "nvd:CVE-2026-119237:0",
+            "nvd:CVE-2026-119793:0",
+            "nvd:CVE-2026-120367:0",
+            "nvd:CVE-2026-120810:0",
+            "nvd:CVE-2026-120828:0",
+            "nvd:CVE-2026-120854:0",
+            "nvd:CVE-2026-121006:0",
+            "nvd:CVE-2026-121370:0",
+            "nvd:CVE-2026-122247:0",
+            "nvd:CVE-2026-123516:0",
+            "nvd:CVE-2026-123519:0",
+            "nvd:CVE-2026-123523:0",
+            "nvd:CVE-2026-123525:0",
+            "nvd:CVE-2026-123543:0",
+            "nvd:CVE-2026-123564:0",
+            "nvd:CVE-2026-123569:0",
+            "nvd:CVE-2026-123575:0",
+            "nvd:CVE-2026-123576:0",
+            "nvd:CVE-2026-123577:0",
+            "nvd:CVE-2026-123770:0",
+            "nvd:CVE-2026-123780:0",
+            "nvd:CVE-2026-123817:0",
+            "nvd:CVE-2026-123997:0",
+            "nvd:CVE-2026-124279:0",
+            "nvd:CVE-2026-124536:0",
+            "nvd:CVE-2026-124553:0",
+            "nvd:CVE-2026-124756:0",
+            "nvd:CVE-2026-125162:0",
+            "nvd:CVE-2026-125327:0",
+            "nvd:CVE-2026-125823:0",
+            "nvd:CVE-2026-126244:0",
+            "nvd:CVE-2026-126272:0",
+            "nvd:CVE-2026-126277:0",
+            "nvd:CVE-2026-126293:0",
+            "nvd:CVE-2026-126366:0",
+            "nvd:CVE-2026-126399:0",
+            "nvd:CVE-2026-126613:0",
+            "nvd:CVE-2026-126659:0",
+            "nvd:CVE-2026-126938:0",
+            "nvd:CVE-2026-127155:0",
+            "nvd:CVE-2026-127159:0",
+            "nvd:CVE-2026-128066:0",
+            "nvd:CVE-2026-128089:0",
+            "nvd:CVE-2026-128128:0",
+            "nvd:CVE-2026-128129:0",
+            "nvd:CVE-2026-128130:0",
+            "nvd:CVE-2026-128132:0",
+            "nvd:CVE-2026-128338:0",
+            "nvd:CVE-2026-128339:0",
+            "nvd:CVE-2026-128340:0",
+            "nvd:CVE-2026-128341:0",
+            "nvd:CVE-2026-128344:0",
+            "nvd:CVE-2026-130092:0",
+            "nvd:CVE-2026-130749:0",
+            "nvd:CVE-2026-130761:0",
+            "nvd:CVE-2026-130874:0",
+            "nvd:CVE-2026-132750:0",
+            "nvd:CVE-2026-133082:0",
+            "nvd:CVE-2026-133460:0",
+            "nvd:CVE-2026-133626:0",
+            "nvd:CVE-2026-133761:0",
+            "nvd:CVE-2026-134265:0",
+            "nvd:CVE-2026-134271:0",
+            "nvd:CVE-2026-134273:0",
+            "nvd:CVE-2026-134278:0",
+            "nvd:CVE-2026-134299:0",
+            "nvd:CVE-2026-134325:0",
+            "nvd:CVE-2026-134367:0",
+            "nvd:CVE-2026-134456:0",
+            "nvd:CVE-2026-134461:0",
+            "nvd:CVE-2026-134821:0",
+            "nvd:CVE-2026-135109:0",
+            "nvd:CVE-2026-135249:0",
+            "nvd:CVE-2026-135250:0",
+            "nvd:CVE-2026-135392:0",
+            "nvd:CVE-2026-135843:0",
+            "nvd:CVE-2026-136911:0",
+            "nvd:CVE-2026-137025:0",
+            "nvd:CVE-2026-137058:0",
+            "nvd:CVE-2026-137408:0",
+            "nvd:CVE-2026-137479:0",
+            "nvd:CVE-2026-137504:0",
+            "nvd:CVE-2026-137508:0",
+            "nvd:CVE-2026-137512:0",
+            "nvd:CVE-2026-137549:0",
+            "nvd:CVE-2026-137657:0",
+            "nvd:CVE-2026-137856:0",
+            "nvd:CVE-2026-138257:0",
+            "nvd:CVE-2026-138258:0",
+            "nvd:CVE-2026-138719:0",
+            "nvd:CVE-2026-138727:0",
+            "nvd:CVE-2026-139907:0",
+            "nvd:CVE-2026-140000:0",
+            "nvd:CVE-2026-140001:0",
+            "nvd:CVE-2026-140002:0",
+            "nvd:CVE-2026-140009:0",
+            "nvd:CVE-2026-140015:0",
+            "nvd:CVE-2026-140229:0",
+            "nvd:CVE-2026-140231:0",
+            "nvd:CVE-2026-140240:0",
+            "nvd:CVE-2026-142039:0",
+            "nvd:CVE-2026-142215:0",
+            "nvd:CVE-2026-142230:0",
+            "nvd:CVE-2026-142232:0",
+            "nvd:CVE-2026-142450:0",
+            "nvd:CVE-2026-142495:0",
+            "nvd:CVE-2026-142500:0",
+            "nvd:CVE-2026-142610:0",
+            "nvd:CVE-2026-142612:0",
+            "nvd:CVE-2026-144239:0",
+            "nvd:CVE-2026-144293:0",
+            "nvd:CVE-2026-144294:0",
+            "nvd:CVE-2026-144295:0",
+            "nvd:CVE-2026-144302:0",
+            "nvd:CVE-2026-144306:0",
+            "nvd:CVE-2026-144572:0",
+            "nvd:CVE-2026-144600:0",
+            "nvd:CVE-2026-144617:0",
+            "nvd:CVE-2026-145021:0",
+            "nvd:CVE-2026-145042:0",
+            "nvd:CVE-2026-145044:0",
+            "nvd:CVE-2026-145060:0",
+            "nvd:CVE-2026-145081:0",
+            "nvd:CVE-2026-145082:0",
+            "nvd:CVE-2026-145091:0",
+            "nvd:CVE-2026-145092:0",
+            "nvd:CVE-2026-145164:0",
+            "nvd:CVE-2026-145183:0",
+            "nvd:CVE-2026-145358:0",
+            "nvd:CVE-2026-145370:0",
+            "nvd:CVE-2026-47820:0",
+            "nvd:CVE-2026-60040:0",
+            "nvd:CVE-2026-60076:0",
+            "nvd:CVE-2026-61827:0",
+            "nvd:CVE-2026-68539:0",
+            "nvd:CVE-2026-71397:0",
+            "nvd:CVE-2026-74249:0",
+            "nvd:CVE-2026-76813:0",
+            "nvd:CVE-2026-81405:0",
+            "nvd:CVE-2026-81406:0",
+            "nvd:CVE-2026-85108:0",
+            "nvd:CVE-2026-85111:0",
+            "nvd:CVE-2026-86470:0",
+            "nvd:CVE-2026-86531:0",
+            "nvd:CVE-2026-91150:0",
+            "nvd:CVE-2026-97891:0"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q094",
+      "expected_sources": [
+        "nvd:CVE-2021-44228",
+        "nvd:CWE-20",
+        "capec:CAPEC-13",
+        "attack:T1574.007"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-20"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2021-44228",
+          "source_type": "nvd",
+          "source_id": "CVE-2021-44228",
+          "matched_doc_keys": [
+            "nvd:CVE-2021-44228:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-20",
+          "source_type": "nvd",
+          "source_id": "CWE-20",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        },
+        {
+          "source": "capec:CAPEC-13",
+          "source_type": "capec",
+          "source_id": "CAPEC-13",
+          "matched_doc_keys": [
+            "capec:CAPEC-13:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1574.007",
+          "source_type": "attack",
+          "source_id": "T1574.007",
+          "matched_doc_keys": [
+            "attack:attack-pattern--0c2d00da-7742-49e7-9928-4514e5075d32"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q095",
+      "expected_sources": [
+        "nvd:CVE-2024-3094",
+        "nvd:CWE-506",
+        "capec:CAPEC-442",
+        "attack:T1195.002"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-506"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2024-3094",
+          "source_type": "nvd",
+          "source_id": "CVE-2024-3094",
+          "matched_doc_keys": [
+            "nvd:CVE-2024-3094:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-506",
+          "source_type": "nvd",
+          "source_id": "CWE-506",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        },
+        {
+          "source": "capec:CAPEC-442",
+          "source_type": "capec",
+          "source_id": "CAPEC-442",
+          "matched_doc_keys": [
+            "capec:CAPEC-442:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1195.002",
+          "source_type": "attack",
+          "source_id": "T1195.002",
+          "matched_doc_keys": [
+            "attack:attack-pattern--bd369cd9-abb8-41ce-b5bb-fff23ee86c00"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q096",
+      "expected_sources": [
+        "nvd:CVE-2026-113584",
+        "nvd:CWE-269",
+        "capec:CAPEC-122",
+        "attack:T1548"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-269"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-113584",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-113584",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-113584:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-269",
+          "source_type": "nvd",
+          "source_id": "CWE-269",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        },
+        {
+          "source": "capec:CAPEC-122",
+          "source_type": "capec",
+          "source_id": "CAPEC-122",
+          "matched_doc_keys": [
+            "capec:CAPEC-122:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1548",
+          "source_type": "attack",
+          "source_id": "T1548",
+          "matched_doc_keys": [
+            "attack:attack-pattern--67720091-eee3-4d2d-ae16-8264567f6f5b"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q097",
+      "expected_sources": [
+        "nvd:CVE-2026-116533",
+        "nvd:CWE-94",
+        "capec:CAPEC-35",
+        "attack:T1027.009"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-94"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-116533",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-116533",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-116533:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-94",
+          "source_type": "nvd",
+          "source_id": "CWE-94",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        },
+        {
+          "source": "capec:CAPEC-35",
+          "source_type": "capec",
+          "source_id": "CAPEC-35",
+          "matched_doc_keys": [
+            "capec:CAPEC-35:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1027.009",
+          "source_type": "attack",
+          "source_id": "T1027.009",
+          "matched_doc_keys": [
+            "attack:attack-pattern--0533ab23-3f7d-463f-9bd8-634d27e4dee1"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q098",
+      "expected_sources": [
+        "nvd:CVE-2026-121006",
+        "nvd:CWE-770",
+        "capec:CAPEC-125",
+        "attack:T1499"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-770"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-121006",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-121006",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-121006:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-770",
+          "source_type": "nvd",
+          "source_id": "CWE-770",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        },
+        {
+          "source": "capec:CAPEC-125",
+          "source_type": "capec",
+          "source_id": "CAPEC-125",
+          "matched_doc_keys": [
+            "capec:CAPEC-125:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1499",
+          "source_type": "attack",
+          "source_id": "T1499",
+          "matched_doc_keys": [
+            "attack:attack-pattern--c675646d-e204-4aa8-978d-e3d6d65885c4"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q099",
+      "expected_sources": [
+        "nvd:CVE-2026-19877",
+        "nvd:CWE-307",
+        "capec:CAPEC-49",
+        "attack:T1110.001"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-307"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-19877",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-19877",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-19877:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-307",
+          "source_type": "nvd",
+          "source_id": "CWE-307",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        },
+        {
+          "source": "capec:CAPEC-49",
+          "source_type": "capec",
+          "source_id": "CAPEC-49",
+          "matched_doc_keys": [
+            "capec:CAPEC-49:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1110.001",
+          "source_type": "attack",
+          "source_id": "T1110.001",
+          "matched_doc_keys": [
+            "attack:attack-pattern--09c4c11e-4fa1-4f8c-8dad-3cf8e69ad119"
+          ],
+          "status": "resolved"
+        }
+      ]
+    },
+    {
+      "id": "q100",
+      "expected_sources": [
+        "nvd:CVE-2026-116592",
+        "nvd:CWE-346",
+        "capec:CAPEC-141",
+        "attack:T1557.002"
+      ],
+      "invalid_sources": [
+        "nvd:CWE-346"
+      ],
+      "details": [
+        {
+          "source": "nvd:CVE-2026-116592",
+          "source_type": "nvd",
+          "source_id": "CVE-2026-116592",
+          "matched_doc_keys": [
+            "nvd:CVE-2026-116592:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "nvd:CWE-346",
+          "source_type": "nvd",
+          "source_id": "CWE-346",
+          "matched_doc_keys": [],
+          "status": "invalid"
+        },
+        {
+          "source": "capec:CAPEC-141",
+          "source_type": "capec",
+          "source_id": "CAPEC-141",
+          "matched_doc_keys": [
+            "capec:CAPEC-141:0"
+          ],
+          "status": "resolved"
+        },
+        {
+          "source": "attack:T1557.002",
+          "source_type": "attack",
+          "source_id": "T1557.002",
+          "matched_doc_keys": [
+            "attack:attack-pattern--cabe189c-a0e3-4965-a473-dcff00f17213"
+          ],
+          "status": "resolved"
+        }
+      ]
+    }
+  ]
+}

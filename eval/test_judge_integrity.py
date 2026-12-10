@@ -10,6 +10,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import sys
 from pathlib import Path
 
@@ -148,3 +150,85 @@ def test_citation_rate_uses_checked_denominator_and_node_latency():
     assert summary["citation_valid_rate"] == 1.0
     assert summary["citation_by_state"]["skipped"]["n"] == 1
     assert summary["node_latency"]["generate"]["p95_ms"] == 80.0
+
+
+def test_attack_source_uses_technique_id_not_doc_key_prefix():
+    metadata = {
+        "source_type": "attack",
+        "doc_key": "attack:attack-pattern--f3e2f1b0-9a1e-4f2d-8c11-2b0f7a6d9e10",
+        "attack_technique_id": "T1078",
+    }
+    assert ev.source_hit(metadata, "attack", "T1078") is True
+    assert ev.ranks_for(["attack:T1078"], [{"metadata": metadata}]) == {"attack:T1078": 1}
+
+
+def test_source_type_does_not_alias_foreign_entity_field():
+    nvd_row = {
+        "source_type": "nvd",
+        "doc_key": "nvd:CVE-2024-3094:0",
+        "cve_id": "CVE-2024-3094",
+        "cwe_id": "CWE-506",
+    }
+    assert cu.source_matches(nvd_row, "nvd", "CVE-2024-3094") is True
+    assert cu.source_matches(nvd_row, "nvd", "CWE-506") is False
+    assert cu.source_matches(nvd_row, None, "CWE-506") is True
+
+
+def test_source_audit_flags_invalid_nvd_cwe_alias():
+    docs = {
+        "nvd:CVE-2024-3094:0": {
+            "metadata": {
+                "source_type": "nvd",
+                "doc_key": "nvd:CVE-2024-3094:0",
+                "cve_id": "CVE-2024-3094",
+                "cwe_id": "CWE-506",
+            }
+        },
+        "cwe:CWE-506:0": {
+            "metadata": {
+                "source_type": "cwe",
+                "doc_key": "cwe:CWE-506:0",
+                "cwe_id": "CWE-506",
+            }
+        },
+    }
+    item = {"id": "q", "expected_sources": ["nvd:CVE-2024-3094", "cwe:CWE-506", "nvd:CWE-506"]}
+    audit = cu.audit_expected_sources(item, docs)
+    assert audit["invalid_sources"] == ["nvd:CWE-506"]
+    assert audit["details"][0]["matched_doc_keys"] == ["nvd:CVE-2024-3094:0"]
+    assert audit["details"][1]["matched_doc_keys"] == ["cwe:CWE-506:0"]
+
+
+def test_retrievable_pairs_are_schema_aware(tmp_path):
+    nvd = {
+        "metadata": {
+            "source_type": "nvd",
+            "cve_id": "CVE-2024-3094",
+            "cwe_id": "CWE-506",
+        }
+    }
+    cwe = {"metadata": {"source_type": "cwe", "cwe_id": "CWE-506"}}
+    (tmp_path / "nvd_subset_30d.jsonl").write_text(json.dumps(nvd) + "\n", encoding="utf-8")
+    (tmp_path / "cwe.jsonl").write_text(json.dumps(cwe) + "\n", encoding="utf-8")
+    pairs = cu.retrievable_pairs(tmp_path)
+    assert "nvd:CVE-2024-3094" in pairs
+    assert "cwe:CWE-506" in pairs
+    assert "nvd:CWE-506" not in pairs
+
+
+def test_golden_set_v2_manifest_is_frozen_and_clean():
+    eval_dir = Path(__file__).resolve().parent
+    golden_path = eval_dir / "golden_set.jsonl"
+    manifest = json.loads((eval_dir / "golden_set_manifest.json").read_text(encoding="utf-8"))
+    audit = json.loads((eval_dir / "golden_source_audit.json").read_text(encoding="utf-8"))
+    assert manifest["version"] == "2.0"
+    assert manifest["frozen"] is True
+    assert manifest["sha256"] == hashlib.sha256(golden_path.read_bytes()).hexdigest()
+    assert manifest["question_count"] == 100
+    assert audit["removed_count"] == 16
+    assert audit["remaining_invalid"] == []
+
+    rows = [json.loads(line) for line in golden_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    for row in rows:
+        for source in row.get("expected_sources") or []:
+            assert not (source.startswith("nvd:CWE-") or source.startswith("kev:CWE-"))

@@ -51,10 +51,14 @@ eval/*
 !eval/summarize_run.py
 !eval/fact_aliases.py
 !eval/corpus_utils.py
+!eval/merge_golden.py
 !eval/validate_golden.py
 !eval/golden_set.jsonl
 !eval/README.md
 !eval/test_judge_integrity.py
+!eval/audit_golden_sources.py
+!eval/golden_set_manifest.json
+!eval/golden_source_audit.json
 
 # ============================================================ 启动脚本通过 Release 分发
 *.ps1

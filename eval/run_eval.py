@@ -245,28 +245,8 @@ def fact_hits(
     return strict_hits, loose_hits, missed
 
 
-def primary_ids(metadata: dict[str, Any]) -> set[str]:
-    """一个 chunk 的「主实体编号」：用于判断它是不是关于某个期望来源的文档。"""
-    ids: set[str] = set()
-    for field in ("cve_id", "cwe_id", "capec_id", "attack_technique_id"):
-        value = cu.normalize_id((metadata or {}).get(field))
-        if value:
-            ids.add(value)
-    doc_key = str((metadata or {}).get("doc_key") or "")
-    parts = doc_key.split(":")
-    if len(parts) >= 2:
-        value = cu.normalize_id(parts[1])
-        if value:
-            ids.add(value)
-    return ids
-
-
 def source_hit(metadata: dict[str, Any], source_type: str | None, source_id: str) -> bool:
-    if source_id not in primary_ids(metadata):
-        return False
-    if source_type is None:
-        return True
-    return str((metadata or {}).get("source_type") or "").lower() == source_type
+    return cu.source_matches(metadata, source_type, source_id)
 
 
 def ranks_for(expected: list[str], results: list[dict[str, Any]]) -> dict[str, int | None]:
