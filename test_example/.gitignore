@@ -1,5 +1,0 @@
-__pycache__/
-*.pyc
-data/*.db
-data/*.db-lock
-eval/results/

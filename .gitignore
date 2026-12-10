@@ -39,6 +39,12 @@ release/
 # ============================================================ 内部资料（不公开）
 docs/
 CHANGELOG.md
+TODO*.md
+test_example/
+test_data/
+bench/
+SecPilot_*.html
+secpilot/data/
 secpilot/mcp_server/
 secpilot/tests/test_mcp_contract.py
 secpilot/graph_rag*.png
